@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tadqeeq Exam Paper Check</title>
+<meta name="claude:search" content="Tadqeeq is an AI agent that checks a teacher-written exam paper before students sit it. Paste the paper, answer key and learning outcomes; it solves every question itself, compares with the key, checks marks and outcome coverage, and lists flags for the teacher to accept or dismiss. It ends with a moderation report that a head of department signs. Includes sample maths papers and a test bench with planted errors. Also called an exam moderation checker or answer key verifier.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* layout: one working column of numbered steps, agent log beside it on wide screens */
+  --paper: #f4f6f8; --card: #ffffff; --ink: #18222d; --muted: #5a6877; --line: #d5dce4;
+  --accent: #1f4e8c; --accent-soft: #e4ecf7;
+  --fix: #a4262c; --fix-soft: #fbe9ea; --check: #8a5a00; --check-soft: #fbf1dc; --good: #1e6b45; --good-soft: #e3f3ea;
+  --display: "Newsreader", Georgia, serif; --body: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #11171e; --card: #19212b; --ink: #e6ebf1; --muted: #9aa8b7; --line: #2c3745;
+  --accent: #8db4ea; --accent-soft: #1d2c42;
+  --fix: #f08a8f; --fix-soft: #3a1c1f; --check: #e5b659; --check-soft: #37290e; --good: #7fcda2; --good-soft: #15301f; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --paper: #11171e; --card: #19212b; --ink: #e6ebf1; --muted: #9aa8b7; --line: #2c3745;
+  --accent: #8db4ea; --accent-soft: #1d2c42;
+  --fix: #f08a8f; --fix-soft: #3a1c1f; --check: #e5b659; --check-soft: #37290e; --good: #7fcda2; --good-soft: #15301f; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 60px; display: flex; flex-direction: column; gap: 18px; }
+header.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+h1 { font-family: var(--display); font-weight: 600; font-size: 30px; margin: 0; text-wrap: balance; }
+h1 span { color: var(--muted); font-weight: 500; font-size: 22px; margin-inline-start: 8px; }
+.tag { color: var(--muted); max-width: 65ch; margin: 0; }
+h2 { font-family: var(--display); font-weight: 600; font-size: 21px; margin: 0; text-wrap: balance; }
+h3 { font-size: 15px; font-weight: 600; margin: 0; }
+p { margin: 0; }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+.tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 8px 12px; font: inherit; font-weight: 500; color: var(--muted); cursor: pointer; }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+@media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.step { display: flex; gap: 10px; align-items: baseline; }
+.step .no { font-family: var(--mono); font-size: 13px; color: var(--accent); border: 1px solid var(--accent); border-radius: 50%; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 760px) { .grid3 { grid-template-columns: minmax(0, 1fr); } }
+label { font-size: 13px; font-weight: 600; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+textarea, input[type="text"], input[type="number"], select { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 8px; width: 100%; }
+textarea { min-height: 200px; resize: vertical; font-family: var(--mono); font-size: 13px; line-height: 1.45; }
+button.btn { font: inherit; font-weight: 600; border-radius: 6px; padding: 9px 14px; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: var(--card); }
+button.btn.ghost { background: transparent; color: var(--accent); }
+button.btn.small { padding: 5px 10px; font-size: 14px; }
+button.btn:disabled { opacity: .45; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hint { color: var(--muted); font-size: 14px; max-width: 70ch; }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.pill.fix { background: var(--fix-soft); color: var(--fix); } .pill.check { background: var(--check-soft); color: var(--check); }
+.pill.note { background: var(--accent-soft); color: var(--accent); } .pill.good { background: var(--good-soft); color: var(--good); }
+.pill.sample { background: var(--check-soft); color: var(--check); }
+.banner { border-radius: 6px; padding: 10px 12px; font-size: 14px; background: var(--accent-soft); color: var(--ink); }
+.banner.warn { background: var(--check-soft); } .banner.err { background: var(--fix-soft); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+td.n, td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td input { padding: 4px 6px; min-width: 70px; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 760px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tile { border: 1px solid var(--line); border-radius: 6px; padding: 10px; }
+.tile b { display: block; font-family: var(--mono); font-size: 22px; font-variant-numeric: tabular-nums; }
+.tile span { font-size: 13px; color: var(--muted); }
+.flag { border: 1px solid var(--line); border-inline-start: 4px solid var(--line); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.flag.fix { border-inline-start-color: var(--fix); } .flag.check { border-inline-start-color: var(--check); } .flag.note { border-inline-start-color: var(--accent); }
+.flag.done { opacity: .7; }
+.flag .working { font-family: var(--mono); font-size: 13px; color: var(--muted); white-space: pre-wrap; }
+.bar { display: flex; height: 14px; border-radius: 4px; overflow: hidden; border: 1px solid var(--line); }
+.bar i { display: block; height: 100%; } .bar .r { background: var(--muted); } .bar .a { background: var(--accent); } .bar .s { background: var(--good); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-inline-end: 5px; }
+pre.report { font-family: var(--mono); font-size: 13px; white-space: pre-wrap; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin: 0; max-height: 420px; overflow: auto; }
+aside.log { position: sticky; top: 12px; }
+aside.log ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 70vh; overflow: auto; }
+aside.log li { font-size: 13px; border-inline-start: 3px solid var(--line); padding-inline-start: 8px; }
+aside.log li.decision { border-color: var(--accent); } aside.log li.human { border-color: var(--good); } aside.log li.error { border-color: var(--fix); } aside.log li.tool { border-color: var(--check); }
+aside.log time { font-family: var(--mono); color: var(--muted); font-size: 12px; display: block; }
+.flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.flow div { flex: 1 1 150px; border: 1px solid var(--line); border-radius: 6px; padding: 10px; font-size: 14px; }
+.flow div.h { border-color: var(--good); background: var(--good-soft); }
+.flow b { display: block; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+ul.plain { margin: 0; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 4px; max-width: 75ch; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Tadqeeq <span lang="ar" dir="rtl">تدقيق</span></h1>
+    <p class="tag">Checks a teacher-written exam paper before students see it. The agent solves every question itself, compares with the answer key, and prepares the moderation report. A teacher decides every change.</p>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-check" aria-selected="true" data-tab="check">Check a paper</button>
+    <button role="tab" id="tab-bench" aria-selected="false" data-tab="bench">Test bench</button>
+    <button role="tab" id="tab-how" aria-selected="false" data-tab="how">How it works and limits</button>
+  </div>
+
+  <div id="ai-status" class="banner">Connecting to the AI model…</div>
+
+  <!-- CHECK -->
+  <section id="view-check" class="cols">
+    <div class="stack">
+      <div class="card" id="s1">
+        <div class="step"><span class="no">1</span><h2>Add the paper</h2></div>
+        <div class="row">
+          <label style="flex:1 1 260px">Load a sample paper
+            <select id="sample-pick">
+              <option value="A1">Algebra quiz, with planted mistakes</option>
+              <option value="A0">Algebra quiz, correct</option>
+              <option value="B1">Geometry quiz, with planted mistakes</option>
+              <option value="B0">Geometry quiz, correct</option>
+              <option value="C1">Statistics quiz, with planted mistakes</option>
+              <option value="C0">Statistics quiz, correct</option>
+              <option value="">My own paper (clear the boxes)</option>
+            </select>
+          </label>
+          <span class="pill sample" id="sample-pill">Sample data, written for testing</span>
+        </div>
+        <div class="grid3">
+          <label>Exam paper<textarea id="in-paper" spellcheck="false"></textarea></label>
+          <label>Answer key<textarea id="in-key" spellcheck="false"></textarea></label>
+          <label>Learning outcomes, one per line<textarea id="in-outcomes" spellcheck="false"></textarea></label>
+        </div>
+        <label id="img-wrap" hidden>Or add photos of the pages (the agent reads them)
+          <input type="file" id="in-images" accept="image/png,image/jpeg,image/webp" multiple>
+        </label>
+        <div class="row">
+          <button class="btn" id="go">Check this paper</button>
+          <span class="hint" id="go-hint">Takes about a minute. Nothing is saved.</span>
+        </div>
+      </div>
+
+      <div class="card" id="s2" hidden>
+        <div class="step"><span class="no">2</span><h2>Confirm what the agent read</h2></div>
+        <p class="hint">The agent copied these from your paper and key without changing them. Correct any misread mark or answer, then continue. The questions are solved only after you confirm.</p>
+        <div class="row"><label style="max-width:200px">Total marks printed on the paper<input type="number" id="stated-total" min="0" step="0.5"></label></div>
+        <div class="scroll"><table id="read-table"><thead><tr><th>No.</th><th>Question</th><th>Marks</th><th>Key answer</th></tr></thead><tbody></tbody></table></div>
+        <div id="read-problems"></div>
+        <div class="row"><button class="btn" id="confirm">These are right. Solve and check</button></div>
+      </div>
+
+      <div class="card" id="s3" hidden>
+        <div class="step"><span class="no">3</span><h2>Findings</h2></div>
+        <div id="progress" class="banner" hidden></div>
+        <div id="findings" class="stack" hidden>
+          <div class="tiles" id="tiles"></div>
+          <div class="stack" id="flags"></div>
+          <h3>Outcome coverage</h3>
+          <div class="scroll"><table id="cov-table"><thead><tr><th>Outcome</th><th>Questions</th><th>Marks</th></tr></thead><tbody></tbody></table></div>
+          <h3>Thinking level, by marks</h3>
+          <div class="bar" id="lvl-bar"></div>
+          <div class="legend" id="lvl-legend"></div>
+          <h3>Every question</h3>
+          <div class="scroll"><table id="q-table"><thead><tr><th>No.</th><th>Key</th><th>Agent's answer</th><th>Result</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </div>
+
+      <div class="card" id="s4" hidden>
+        <div class="step"><span class="no">4</span><h2>Moderation report and sign-off</h2></div>
+        <p class="hint" id="sign-hint"></p>
+        <div class="row">
+          <label style="flex:1 1 200px">Paper written by<input type="text" id="who-teacher" autocomplete="off"></label>
+          <label style="flex:1 1 200px">Head of department<input type="text" id="who-hod" autocomplete="off"></label>
+        </div>
+        <pre class="report" id="report"></pre>
+        <div class="row">
+          <button class="btn" id="sign" disabled>Approve and sign</button>
+          <button class="btn ghost" id="copy-report">Copy report</button>
+          <span class="hint" id="copy-msg"></span>
+        </div>
+      </div>
+    </div>
+
+    <aside class="card log">
+      <h3>Agent activity</h3>
+      <p class="hint">Each step, decision and tool call, as it happens.</p>
+      <ol id="log"><li><time>ready</time>Waiting for a paper.</li></ol>
+    </aside>
+  </section>
+
+  <!-- BENCH -->
+  <section id="view-bench" class="stack" hidden>
+    <div class="card">
+      <h2>Test bench</h2>
+      <p class="hint">Runs the full agent on six sample papers: three correct, and the same three with deliberate mistakes planted (nine wrong answers in the key, three wrong totals, three outcomes with no question). It then counts what the agent caught, what it missed and what it flagged wrongly. The teacher confirmation step is skipped here so the run is unattended. These are sample papers written for testing, so the numbers describe the agent on short maths quizzes only.</p>
+      <div class="row"><button class="btn" id="bench-go">Run the test bench</button><button class="btn ghost" id="bench-copy">Copy results</button><span class="hint" id="bench-msg"></span></div>
+      <div class="tiles" id="bench-tiles"></div>
+      <div class="scroll"><table id="bench-table"><thead><tr><th>Paper</th><th>Planted key errors</th><th>Caught</th><th>Flagged as unsure</th><th>Missed</th><th>False alarms</th><th>Totals and coverage</th><th>AI calls</th><th>Seconds</th></tr></thead><tbody></tbody></table></div>
+      <p class="hint" id="bench-when"></p>
+    </div>
+  </section>
+
+  <!-- HOW -->
+  <section id="view-how" class="stack" hidden>
+    <div class="card">
+      <h2>What the agent does</h2>
+      <div class="flow">
+        <div><b>1 TRIGGER</b>A teacher adds a paper, its answer key and the outcomes.</div>
+        <div><b>2 READ</b>The AI copies each question, mark and key answer. It does not solve yet.</div>
+        <div class="h"><b>3 TEACHER</b>The teacher confirms or corrects what was read.</div>
+        <div><b>4 SOLVE BLIND</b>The AI solves every question without seeing the key. A calculator tool does the arithmetic.</div>
+        <div><b>5 COMPARE</b>Code compares letters and numbers. An AI judge compares other answers.</div>
+        <div><b>6 SECOND CHECK</b>Where they differ, the question is solved again with the two answers unlabelled. Only then is the key flagged.</div>
+        <div><b>7 RULES</b>Code checks totals, numbering, outcome coverage and thinking levels.</div>
+        <div class="h"><b>8 TEACHER</b>The teacher accepts or dismisses each flag.</div>
+        <div class="h"><b>9 HEAD OF DEPT</b>Signs the moderation report. The agent never edits the paper.</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Limits</h2>
+      <ul class="plain">
+        <li>The agent can solve a question wrongly. A key is flagged as wrong only when two separate solutions agree against it, and the working is shown so a teacher can check.</li>
+        <li>Questions that depend on a diagram or graph are marked "not checked" unless the text alone is enough.</li>
+        <li>Tested on short mathematics quizzes in English. Other subjects, Arabic papers and long essay questions are not tested.</li>
+        <li>Papers of more than about 25 questions should be checked in two parts.</li>
+        <li>PDF upload is not built. Paste text or add page photos.</li>
+        <li>Thinking levels and outcome matches are the AI's judgement. Treat them as a prompt for discussion.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>What happens to the paper</h2>
+      <ul class="plain">
+        <li>The paper text and photos are sent to the AI model to be read and solved. They are not stored by this page.</li>
+        <li>Nothing is kept after you close the page. Only the last test bench result is saved, in this browser.</li>
+        <li>The agent never sends anything to anyone. The report leaves the page only when you copy it.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script src="engine.js"></script>
+<script src="samples.js"></script>
+<script>
+(function () {
+"use strict";
+var E = window.TadqeeqEngine, SM = window.TadqeeqSamples;
+var $ = function (id) { return document.getElementById(id); };
+function h(tag, attrs) {
+  var el = document.createElement(tag), i, k;
+  if (attrs) for (k in attrs) { if (k === "text") el.textContent = attrs[k]; else if (k === "class") el.className = attrs[k]; else el.setAttribute(k, attrs[k]); }
+  for (i = 2; i < arguments.length; i++) { var c = arguments[i]; if (c === null || c === undefined) continue; el.appendChild(typeof c === "string" ? document.createTextNode(c) : c); }
+  return el;
+}
+function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+
+/* ---------- tabs ---------- */
+Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function (b) {
+  b.addEventListener("click", function () {
+    Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function (x) { x.setAttribute("aria-selected", x === b ? "true" : "false"); });
+    ["check", "bench", "how"].forEach(function (v) { $("view-" + v).hidden = v !== b.dataset.tab; });
+  });
+});
+
+/* ---------- log ---------- */
+var t0 = Date.now(), logCleared = false;
+function log(kind, text) {
+  var ol = $("log");
+  if (!logCleared) { clear(ol); logCleared = true; }
+  var s = ((Date.now() - t0) / 1000).toFixed(1) + " s";
+  ol.appendChild(h("li", { class: kind }, h("time", { text: s + " · " + kind }), text));
+  ol.scrollTop = ol.scrollHeight;
+}
+
+/* ---------- calculator tool: engine.js calc() ---------- */
+var calc = E.calc;
+var toolCalls = 0;
+var CALC_TOOL = { name: "calc", description: "Evaluate one arithmetic expression exactly. Supports + - * / ^ ( ) sqrt() abs() pi. Use it for every calculation instead of mental arithmetic.", inputSchema: { type: "object", properties: { expression: { type: "string" } }, required: ["expression"] },
+  execute: function (input) { toolCalls++; var r = calc(input.expression); log("tool", "calc(" + input.expression + ") = " + r); return { result: r }; } };
+
+/* ---------- AI access ---------- */
+var AI = { mode: "pending", sample: null, images: false, calls: 0, inTok: 0, outTok: 0 };
+var aiReady = (async function () {
+  try {
+    if (window.claude && typeof window.claude.use === "function") {
+      var s = await window.claude.use("sample");
+      if (s) { AI.mode = "claude"; AI.sample = s; try { var lim = await s.limits(); AI.images = !!(lim && lim.images); } catch (e) {} }
+    }
+    if (AI.mode === "pending") {
+      try { var r = await fetch("api/health", { cache: "no-store" }); if (r.ok) { var j = await r.json(); if (j && j.ok) { AI.mode = "api"; AI.images = true; } } } catch (e) {}
+    }
+  } catch (e) {}
+  if (AI.mode === "pending") AI.mode = "none";
+  var b = $("ai-status");
+  if (AI.mode === "none") { b.className = "banner warn"; b.textContent = "The AI model is not available in this view, so papers cannot be checked here. Open this page signed in to Claude, or use the hosted test link. The test bench tab still shows the last recorded results."; }
+  else { b.hidden = true; $("img-wrap").hidden = !AI.images; }
+})();
+
+function blobToB64(blob) { return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(String(fr.result).split(",")[1]); }; fr.onerror = rej; fr.readAsDataURL(blob); }); }
+
+async function ask(prompt, opts) {
+  opts = opts || {};
+  await aiReady;
+  if (AI.mode === "none") throw new Error("The AI model is not available in this view.");
+  AI.calls++;
+  if (AI.mode === "claude") {
+    var o = { cache: false, modelTier: opts.tier || "default" };
+    if (opts.tools) o.tools = opts.tools;
+    if (opts.images && opts.images.length && AI.images) o.images = opts.images;
+    var r = await AI.sample(prompt, o);
+    if (r && r.truncated) throw new Error("The paper is too long for one check. Split it into two parts.");
+    return r.text;
+  }
+  var imgs = [];
+  if (opts.images) for (var i = 0; i < opts.images.length; i++) imgs.push({ media_type: opts.images[i].type, data: await blobToB64(opts.images[i]) });
+  var resp = await fetch("api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt: prompt, images: imgs, calc: !!opts.tools }) });
+  var j = await resp.json();
+  if (!resp.ok) throw new Error(j && j.error ? j.error : "The AI service returned an error.");
+  if (j.usage) { AI.inTok += j.usage.input_tokens || 0; AI.outTok += j.usage.output_tokens || 0; }
+  if (j.toolCalls) { toolCalls += j.toolCalls.length; j.toolCalls.forEach(function (c) { log("tool", "calc(" + c.expression + ") = " + c.result); }); }
+  return j.text;
+}
+function parseJSON(text) {
+  var a = text.indexOf("{"), b = text.lastIndexOf("}");
+  if (a < 0 || b <= a) throw new Error("no JSON");
+  return JSON.parse(text.slice(a, b + 1));
+}
+async function askJSON(prompt, opts) {
+  var text = await ask(prompt, opts);
+  try { return parseJSON(text); }
+  catch (e) {
+    log("decision", "The reply was not valid JSON. Asking once more.");
+    text = await ask(prompt + "\n\nYour last reply could not be parsed. Reply with the JSON object only, no other text.", opts);
+    return parseJSON(text);
+  }
+}
+function friendly(e) {
+  var m = e && (e.message || e.code) ? String(e.message || e.code) : String(e);
+  if (e && e.code === "rate_limited") return "The AI model is busy. Wait a minute and try again.";
+  if (e && e.code === "not_granted") return "This page was not given permission to use the AI model.";
+  return m;
+}
+
+/* ---------- prompts ---------- */
+function pExtract(paper, key, outcomes, hasImages) {
+  return "You are the reading step of an exam moderation tool. Copy what is on the exam paper and its answer key. Do not solve anything. Do not correct anything, even an obvious mistake: later steps depend on an exact copy.\n\n" +
+    (hasImages ? "Photos of the pages are attached. Read them together with any text below.\n\n" : "") +
+    "EXAM PAPER:\n<<<\n" + (paper || "(none pasted)") + "\n>>>\n\nANSWER KEY:\n<<<\n" + (key || "(none pasted)") + "\n>>>\n\nLEARNING OUTCOMES:\n<<<\n" + (outcomes || "(none)") + "\n>>>\n\n" +
+    'Reply with one JSON object and nothing else:\n{"is_exam_paper": true or false, "title": string or null, "stated_total": number or null (the total printed on the paper, not your own sum), "items": [{"n": "question number as printed", "text": "full question text including all parts", "options": ["option texts in order, without letters"] or null, "marks": number or null, "key": "answer for this question copied exactly from the answer key (the letter for multiple choice)" or null, "has_diagram": true if the question refers to a figure, graph or table that is not in the text}], "outcomes": ["each learning outcome"], "problems": ["anything you could not read"]}\n' +
+    "A multi-part question (a), (b), (c) is one item. If the input is not an exam paper, set is_exam_paper to false and items to [].";
+}
+function pSolve(items, outcomes) {
+  var qs = items.map(function (it) { return { n: it.n, text: it.text, options: it.options ? it.options.map(function (o, i) { return "ABCDEFGH"[i] + ") " + o; }) : null, marks: it.marks, has_diagram: !!it.has_diagram }; });
+  return "You are the solving step of an exam moderation tool. Solve each question yourself, carefully, as a subject expert. You have no answer key and must not guess what a key might say. Use the calc tool for every calculation.\n\n" +
+    "QUESTIONS:\n" + JSON.stringify(qs, null, 1) + "\n\nLEARNING OUTCOMES (numbered from 1):\n" + (outcomes.length ? outcomes.map(function (o, i) { return (i + 1) + ". " + o; }).join("\n") : "(none given)") + "\n\n" +
+    'Reply with one JSON object and nothing else:\n{"solutions": [{"n": "question number", "answer": "your final answer, short; for multi-part questions give every part as (a) ... (b) ...", "mcq_letter": "letter of the correct option" or null, "other_correct_options": ["letters of any other option that is also fully correct"], "working": "the key steps in under 60 words", "confidence": "high" | "medium" | "low", "cannot_solve": null or "why, for example the diagram is needed", "ambiguity": null or "a real defect in the question: missing information, two valid readings, or no correct option", "outcome": number of the single best matching outcome, or null if none fits, "level": "recall" | "apply" | "reason"}]}\n' +
+    "Levels: recall = remember a fact or do one routine step. apply = use a known method that takes several steps. reason = model a situation, explain, justify, or solve an unfamiliar problem.\n" +
+    "Set ambiguity only for a real defect that would affect a student's answer. Ordinary wording is not a defect; leave it null.";
+}
+function pJudge(pairs) {
+  return "For each question below there are two answers, A and B. Decide whether they are the same answer. Ignore differences of format, notation, order, wording and equivalent forms (1/2 and 0.5, x<-3 and 'x is less than -3'). For a multi-part question every part must agree. Do not decide which is right.\n\n" + JSON.stringify(pairs, null, 1) +
+    '\n\nReply with one JSON object and nothing else:\n{"verdicts": [{"n": "question number", "verdict": "same" | "different" | "cannot_tell", "differs_on": null or "which part differs"}]}';
+}
+function pAdjudicate(cases) {
+  return "Two markers disagree about the questions below. For each one, first solve the question yourself from scratch, step by step, using the calc tool for every calculation. Only then compare your result with answers A and B. Either, both or neither may be correct. Do not assume anything about where A and B came from.\n\n" + JSON.stringify(cases, null, 1) +
+    '\n\nReply with one JSON object and nothing else:\n{"rulings": [{"n": "question number", "own_answer": "your answer", "working": "key steps in under 60 words", "correct": "A" | "B" | "both" | "neither"}]}';
+}
+
+/* ---------- pipeline ---------- */
+var S = null;
+function setProgress(text) { var p = $("progress"); p.hidden = !text; p.className = "banner"; p.textContent = text || ""; }
+
+async function stageExtract(input) {
+  log("step", "Reading the paper and the answer key.");
+  var ex = await askJSON(pExtract(input.paperText, input.keyText, input.outcomesText, input.images && input.images.length), { images: input.images });
+  if (ex.is_exam_paper === false || !ex.items || !ex.items.length) { var err = new Error("This does not look like an exam paper with questions. Tadqeeq only checks exam papers."); err.scope = true; throw err; }
+  ex.items.forEach(function (it) { it.n = String(it.n); });
+  ex.outcomes = (ex.outcomes || []).filter(Boolean);
+  log("step", "Read " + ex.items.length + " questions and " + ex.outcomes.length + " outcomes.");
+  return ex;
+}
+
+async function stageCheck(ex, onProgress) {
+  var items = ex.items, outcomes = ex.outcomes, res = {}, solvedByN = {}, stats = { selfCorrected: 0, adjudicated: 0 };
+  onProgress("Solving " + items.length + " questions without looking at the key…");
+  log("step", "Solving every question without the answer key.");
+  var sol = await askJSON(pSolve(items, outcomes), { tools: [CALC_TOOL] });
+  (sol.solutions || []).forEach(function (s) { solvedByN[String(s.n)] = s; });
+
+  var toJudge = [], disputes = [];
+  items.forEach(function (it) {
+    var s = solvedByN[it.n];
+    if (!s) { res[it.n] = { status: "unverified", reason: "The agent returned no solution for this question." }; return; }
+    var q = E.quickCompare(it, s);
+    if (q === "no_key") { res[it.n] = { status: "no_key", agentAnswer: s.answer }; return; }
+    if (s.cannot_solve) { res[it.n] = { status: "unverified", reason: "The agent could not solve it: " + s.cannot_solve }; return; }
+    if (s.confidence === "low") { res[it.n] = { status: "unverified", agentAnswer: s.answer, reason: "The agent was not confident in its own solution (" + s.answer + "), so it did not judge the key." }; return; }
+    if (q === "same") res[it.n] = { status: "match", agentAnswer: s.mcq_letter || s.answer };
+    else if (q === "different") disputes.push(it.n);
+    else toJudge.push(it.n);
+  });
+  var byN = {}; items.forEach(function (it) { byN[it.n] = it; });
+  log("decision", "Code matched " + items.filter(function (it) { return res[it.n] && res[it.n].status === "match"; }).length + " answers directly. " + toJudge.length + " need a judge. " + disputes.length + " multiple-choice letters differ.");
+
+  if (toJudge.length) {
+    onProgress("Comparing " + toJudge.length + " written answers with the key…");
+    log("step", "Asking a judge whether " + toJudge.length + " answers match the key.");
+    var jr = await askJSON(pJudge(toJudge.map(function (n) { return { n: n, question: byN[n].text, A: byN[n].key, B: solvedByN[n].answer }; })));
+    var vb = {}; (jr.verdicts || []).forEach(function (v) { vb[String(v.n)] = v; });
+    toJudge.forEach(function (n) {
+      var v = vb[n];
+      if (!v || v.verdict === "cannot_tell") res[n] = { status: "unresolved", agentAnswer: solvedByN[n].answer, reason: "The judge could not tell whether the two answers are the same." };
+      else if (v.verdict === "same") res[n] = { status: "match", agentAnswer: solvedByN[n].answer };
+      else disputes.push(n);
+    });
+  }
+
+  if (disputes.length) {
+    stats.adjudicated = disputes.length;
+    onProgress("Second check on " + disputes.length + " question(s) where the agent and the key disagree…");
+    log("decision", "The agent disagrees with the key on question(s) " + disputes.join(", ") + ". Solving them again, with both answers unlabelled, before flagging anything.");
+    var flip = {};
+    var cases = disputes.map(function (n) {
+      var it = byN[n], s = solvedByN[n], keyIsA = Math.random() < 0.5; flip[n] = keyIsA;
+      var keyAns = it.options ? it.key : it.key, agAns = it.options ? (s.mcq_letter || s.answer) : s.answer;
+      return { n: n, question: it.text, options: it.options ? it.options.map(function (o, i) { return "ABCDEFGH"[i] + ") " + o; }) : null, A: keyIsA ? keyAns : agAns, B: keyIsA ? agAns : keyAns };
+    });
+    var ar = await askJSON(pAdjudicate(cases), { tools: [CALC_TOOL] });
+    var rb = {}; (ar.rulings || []).forEach(function (r) { rb[String(r.n)] = r; });
+    disputes.forEach(function (n) {
+      var r = rb[n], s = solvedByN[n], it = byN[n], agAns = it.options ? (s.mcq_letter || s.answer) : s.answer;
+      if (!r) { res[n] = { status: "unresolved", agentAnswer: agAns, reason: "The second check returned nothing." }; return; }
+      var picksKey = (r.correct === "A" && flip[n]) || (r.correct === "B" && !flip[n]);
+      var picksAgent = (r.correct === "A" && !flip[n]) || (r.correct === "B" && flip[n]);
+      if (r.correct === "both") { res[n] = { status: "match", agentAnswer: agAns }; }
+      else if (picksKey) { stats.selfCorrected++; res[n] = { status: "match", agentAnswer: r.own_answer }; log("decision", "Question " + n + ": the first solution was wrong. The second check confirms the key. No flag."); }
+      else if (picksAgent) { res[n] = { status: "key_error", agentAnswer: agAns, working: r.working || s.working }; log("decision", "Question " + n + ": two separate solutions agree and differ from the key. Flagged."); }
+      else res[n] = { status: "unresolved", agentAnswer: agAns, working: r.working, reason: "The second check got a third answer: " + r.own_answer + "." };
+    });
+  }
+
+  log("step", "Checking marks, numbering, outcome coverage and thinking levels in code.");
+  var marks = E.marksCheck(items, ex.stated_total), numbering = E.numbering(items), cov = E.coverage(items, outcomes, solvedByN), lv = E.levels(items, solvedByN);
+  var flags = E.buildFlags({ items: items, solvedByN: solvedByN, results: res, marks: marks, numbering: numbering, coverage: cov, levels: lv });
+  return { results: res, solvedByN: solvedByN, marks: marks, coverage: cov, levels: lv, flags: flags, stats: stats };
+}
+
+/* ---------- UI: step 1 ---------- */
+function loadSample(v) {
+  if (!v) { $("in-paper").value = ""; $("in-key").value = ""; $("in-outcomes").value = ""; $("sample-pill").hidden = true; return; }
+  var b = SM.build(v[0], v[1] === "1");
+  $("in-paper").value = b.paperText; $("in-key").value = b.keyText; $("in-outcomes").value = b.outcomesText; $("sample-pill").hidden = false;
+}
+$("sample-pick").addEventListener("change", function () { loadSample(this.value); });
+["in-paper", "in-key", "in-outcomes"].forEach(function (id) { $(id).addEventListener("input", function () { $("sample-pill").hidden = true; }); });
+loadSample("A1");
+
+$("go").addEventListener("click", async function () {
+  var btn = this, input = { paperText: $("in-paper").value.trim(), keyText: $("in-key").value.trim(), outcomesText: $("in-outcomes").value.trim(), images: Array.prototype.slice.call($("in-images").files || []) };
+  if (!input.paperText && !input.images.length) { $("go-hint").textContent = "Paste the paper or add page photos first."; return; }
+  btn.disabled = true; $("go-hint").textContent = "Reading the paper…";
+  ["s2", "s3", "s4"].forEach(function (id) { $(id).hidden = true; });
+  t0 = Date.now(); logCleared = false; toolCalls = 0; AI.calls = 0;
+  log("step", "Trigger: a teacher asked for a check" + (input.images.length ? " (" + input.images.length + " page photo(s))" : "") + ".");
+  try {
+    var ex = await stageExtract(input);
+    S = { ex: ex, decisions: {}, signed: null, started: t0, isSample: !$("sample-pill").hidden };
+    renderRead(); $("s2").hidden = false; $("s2").scrollIntoView({ block: "start", behavior: "smooth" });
+    log("human", "Waiting for the teacher to confirm what was read.");
+    $("go-hint").textContent = "Read. Confirm below.";
+  } catch (e) {
+    log(e.scope ? "decision" : "error", friendly(e));
+    $("go-hint").textContent = friendly(e);
+  }
+  btn.disabled = false;
+});
+
+function renderRead() {
+  var tb = $("read-table").querySelector("tbody"); clear(tb);
+  $("stated-total").value = S.ex.stated_total === null || S.ex.stated_total === undefined ? "" : S.ex.stated_total;
+  S.ex.items.forEach(function (it, idx) {
+    var mi = h("input", { type: "number", min: "0", step: "0.5", id: "rm-" + idx, value: it.marks === null || it.marks === undefined ? "" : String(it.marks), "aria-label": "Marks for question " + it.n });
+    var ki = h("input", { type: "text", id: "rk-" + idx, value: it.key === null || it.key === undefined ? "" : String(it.key), "aria-label": "Key answer for question " + it.n });
+    var q = it.text + (it.options ? "  " + it.options.map(function (o, i) { return "ABCDEFGH"[i] + ") " + o; }).join("  ") : "");
+    tb.appendChild(h("tr", null, h("td", { class: "n", text: it.n }), h("td", null, q, it.has_diagram ? h("span", { class: "pill check", text: "needs a diagram" }) : null), h("td", null, mi), h("td", null, ki)));
+  });
+  var pr = $("read-problems"); clear(pr);
+  if (S.ex.problems && S.ex.problems.length) pr.appendChild(h("div", { class: "banner warn", text: "Could not read: " + S.ex.problems.join("; ") }));
+}
+
+$("confirm").addEventListener("click", async function () {
+  var btn = this, edits = 0;
+  S.ex.items.forEach(function (it, idx) {
+    var m = $("rm-" + idx).value, k = $("rk-" + idx).value.trim();
+    var nm = m === "" ? null : parseFloat(m), nk = k === "" ? null : k;
+    if (nm !== (it.marks === undefined ? null : it.marks) || nk !== (it.key === undefined ? null : (it.key === null ? null : String(it.key)))) edits++;
+    it.marks = nm; it.key = nk;
+  });
+  var st = $("stated-total").value; S.ex.stated_total = st === "" ? null : parseFloat(st);
+  log("human", "Teacher confirmed the reading" + (edits ? " and corrected " + edits + " field(s)." : " with no corrections."));
+  btn.disabled = true; $("s3").hidden = false; $("findings").hidden = true; $("s4").hidden = true;
+  $("s3").scrollIntoView({ block: "start", behavior: "smooth" });
+  try {
+    S.out = await stageCheck(S.ex, setProgress);
+    S.seconds = Math.round((Date.now() - S.started) / 1000);
+    setProgress("");
+    log("step", "Done: " + S.out.flags.length + " flag(s), " + AI.calls + " AI calls, " + toolCalls + " calculator calls.");
+    renderFindings(); renderReport();
+    $("findings").hidden = false; $("s4").hidden = false;
+    log("human", "Waiting for the teacher to accept or dismiss each flag.");
+  } catch (e) {
+    var p = $("progress"); p.hidden = false; p.className = "banner err"; p.textContent = "The check stopped: " + friendly(e) + " Nothing was flagged. Try again.";
+    log("error", friendly(e));
+  }
+  btn.disabled = false;
+});
+
+/* ---------- UI: findings ---------- */
+var STATUS = { match: ["good", "Key confirmed"], key_error: ["fix", "Key looks wrong"], unresolved: ["check", "Could not confirm"], unverified: ["check", "Not checked"], no_key: ["fix", "No key"] };
+var SEV = { fix: "Must fix", check: "Check", note: "Note" };
+
+function renderFindings() {
+  var o = S.out, items = S.ex.items;
+  var confirmed = items.filter(function (it) { return o.results[it.n].status === "match"; }).length;
+  var keyErr = o.flags.filter(function (f) { return f.kind === "key"; }).length;
+  var tiles = $("tiles"); clear(tiles);
+  [[confirmed + " / " + items.length, "key answers confirmed"], [String(keyErr), "key answers that look wrong"], [o.marks.sum + (o.marks.totalKnown ? " / " + o.marks.statedTotal : ""), "marks counted / printed"], [o.coverage.uncovered.length + " of " + o.coverage.perOutcome.length, "outcomes with no question"]]
+    .forEach(function (t) { tiles.appendChild(h("div", { class: "tile" }, h("b", { text: t[0] }), h("span", { text: t[1] }))); });
+  renderFlags();
+  var ct = $("cov-table").querySelector("tbody"); clear(ct);
+  if (!o.coverage.perOutcome.length) ct.appendChild(h("tr", null, h("td", { colspan: "3", text: "No outcomes were given, so coverage was not checked." })));
+  o.coverage.perOutcome.forEach(function (p) { ct.appendChild(h("tr", null, h("td", null, p.index + ". " + p.text), h("td", { class: "n", text: p.items.length ? p.items.join(", ") : "none" }), h("td", { class: "num", text: String(p.marks) }))); });
+  var bar = $("lvl-bar"), lg = $("lvl-legend"); clear(bar); clear(lg);
+  [["r", "recall", "Recall"], ["a", "apply", "Apply"], ["s", "reason", "Reason"]].forEach(function (x) {
+    var i = h("i", { class: x[0] }); i.style.width = o.levels.pct[x[1]] + "%"; bar.appendChild(i);
+    var sw = h("i", { class: x[0] }); sw.style.background = getComputedStyle(i).backgroundColor;
+    lg.appendChild(h("span", null, sw, x[2] + " " + o.levels.pct[x[1]] + "%"));
+  });
+  var qt = $("q-table").querySelector("tbody"); clear(qt);
+  items.forEach(function (it) {
+    var r = o.results[it.n], st = STATUS[r.status];
+    qt.appendChild(h("tr", null, h("td", { class: "n", text: it.n }), h("td", { text: it.key === null ? "none" : String(it.key) }), h("td", { text: r.agentAnswer ? String(r.agentAnswer) : "none" }), h("td", null, h("span", { class: "pill " + st[0], text: st[1] }))));
+  });
+}
+
+function renderFlags() {
+  var box = $("flags"); clear(box);
+  if (!S.out.flags.length) box.appendChild(h("div", { class: "banner", text: "No flags. Every key answer was confirmed and the structure checks passed." }));
+  S.out.flags.forEach(function (f) {
+    var d = S.decisions[f.id];
+    var el = h("div", { class: "flag " + f.severity + (d ? " done" : "") },
+      h("div", { class: "row" }, h("span", { class: "pill " + f.severity, text: SEV[f.severity] }), h("h3", { text: f.title })),
+      h("p", { text: f.detail }),
+      f.working ? h("p", { class: "working", text: "Working: " + f.working }) : null,
+      h("p", null, h("b", { text: "Suggested change: " }), f.fix));
+    var row = h("div", { class: "row" });
+    if (d) { row.appendChild(h("span", { class: "pill " + (d === "accepted" ? "good" : "note"), text: d === "accepted" ? "Accepted by teacher" : "Dismissed by teacher" })); var undo = h("button", { class: "btn ghost small", text: "Undo" }); undo.addEventListener("click", function () { delete S.decisions[f.id]; S.signed = null; log("human", "Teacher reopened: " + f.title); renderFlags(); renderReport(); }); row.appendChild(undo); }
+    else if (f.severity !== "note") {
+      var a = h("button", { class: "btn small", text: "Accept: I will change it" }), x = h("button", { class: "btn ghost small", text: "Dismiss: the paper is right" });
+      a.addEventListener("click", function () { S.decisions[f.id] = "accepted"; log("human", "Teacher accepted: " + f.title); renderFlags(); renderReport(); });
+      x.addEventListener("click", function () { S.decisions[f.id] = "dismissed"; log("human", "Teacher dismissed: " + f.title); renderFlags(); renderReport(); });
+      row.appendChild(a); row.appendChild(x);
+    }
+    el.appendChild(row); box.appendChild(el);
+  });
+}
+
+/* ---------- UI: report ---------- */
+function reportText() {
+  var o = S.out, ex = S.ex, st = E.signoffState(o.flags, S.decisions), L = [];
+  var today = new Date().toISOString().slice(0, 10);
+  L.push("ASSESSMENT MODERATION REPORT"); L.push("Prepared with Tadqeeq on " + today + (S.isSample ? "  [SAMPLE PAPER, written for testing]" : "")); L.push("");
+  L.push("Paper: " + (ex.title || "Untitled")); L.push("Written by: " + ($("who-teacher").value.trim() || "________")); L.push("Questions: " + ex.items.length + "   Marks counted: " + o.marks.sum + (o.marks.totalKnown ? "   Marks printed: " + o.marks.statedTotal : "")); L.push("");
+  var c = function (s) { return ex.items.filter(function (it) { return o.results[it.n].status === s; }).length; };
+  L.push("ANSWER KEY CHECK"); L.push("Confirmed by independent solution: " + c("match") + " of " + ex.items.length); L.push("Key looks wrong: " + c("key_error") + "   No key: " + c("no_key") + "   Could not confirm: " + c("unresolved") + "   Not checked: " + c("unverified")); L.push("");
+  L.push("OUTCOME COVERAGE");
+  if (!o.coverage.perOutcome.length) L.push("No outcomes given.");
+  o.coverage.perOutcome.forEach(function (p) { L.push(p.index + ". " + p.text + "  ->  " + (p.items.length ? "Q" + p.items.join(", Q") + " (" + p.marks + " marks)" : "NOT ASSESSED")); }); L.push("");
+  L.push("THINKING LEVEL (share of marks, AI estimate)"); L.push("Recall " + o.levels.pct.recall + "%   Apply " + o.levels.pct.apply + "%   Reason " + o.levels.pct.reason + "%"); L.push("");
+  L.push("FLAGS AND DECISIONS");
+  if (!o.flags.length) L.push("None.");
+  o.flags.forEach(function (f, i) { var d = S.decisions[f.id]; L.push((i + 1) + ". [" + SEV[f.severity].toUpperCase() + "] " + f.title); L.push("   " + f.detail); L.push("   Suggested change: " + f.fix); L.push("   Teacher decision: " + (d === "accepted" ? "ACCEPTED, will change" : d === "dismissed" ? "DISMISSED, paper stands" : f.severity === "note" ? "for information" : "PENDING")); }); L.push("");
+  L.push("OUTCOME OF MODERATION");
+  L.push(st.outcome === "pending" ? "Pending: " + st.openCount + " flag(s) still need a decision." : st.outcome === "approve" ? "Approved for use as written." : "Approved for use after the " + st.acceptedCount + " accepted change(s) are made.");
+  L.push("Head of department: " + ($("who-hod").value.trim() || "________") + "   " + (S.signed ? "Signed in Tadqeeq on " + S.signed : "Not signed")); L.push("");
+  L.push("How this check was done: an AI model read the paper, solved each question without the key, and a second solution was required before any key was flagged. Marks and coverage were checked by code. A teacher decided every flag. The AI can be wrong; this report supports moderation and does not replace it.");
+  return L.join("\n");
+}
+function renderReport() {
+  var st = E.signoffState(S.out.flags, S.decisions);
+  $("report").textContent = reportText();
+  $("sign").disabled = !st.canSign || !!S.signed;
+  $("sign").textContent = S.signed ? "Signed" : "Approve and sign";
+  $("sign-hint").textContent = S.signed ? "Signed. Copy the report for your records." : st.canSign ? "Every flag has a decision. The head of department can sign." : st.openCount + " flag(s) still need a decision before the report can be signed. The agent does not change the paper; the teacher does.";
+}
+["who-teacher", "who-hod"].forEach(function (id) { $(id).addEventListener("input", function () { if (S && S.out) $("report").textContent = reportText(); }); });
+$("sign").addEventListener("click", function () {
+  if (!$("who-hod").value.trim()) { $("sign-hint").textContent = "Type the head of department's name before signing."; $("who-hod").focus(); return; }
+  S.signed = new Date().toISOString().slice(0, 10);
+  log("human", "Head of department signed the report."); log("step", "Result returned: moderation report ready to copy."); renderReport();
+});
+function copyText(text, msgEl) {
+  var done = function (ok) { msgEl.textContent = ok ? "Copied." : "Copy failed. Select the text and copy it by hand."; };
+  try { navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
+}
+$("copy-report").addEventListener("click", function () { copyText($("report").textContent, $("copy-msg")); });
+
+/* ---------- test bench ---------- */
+var BENCH_KEY = "tadqeeq.bench.v1", bench = null;
+try { bench = JSON.parse(localStorage.getItem(BENCH_KEY) || "null"); } catch (e) {}
+function renderBench() {
+  var tb = $("bench-table").querySelector("tbody"), tiles = $("bench-tiles"); clear(tb); clear(tiles);
+  if (!bench || !bench.rows.length) { tb.appendChild(h("tr", null, h("td", { colspan: "9", text: "No run yet. Press Run the test bench." }))); $("bench-when").textContent = ""; return; }
+  var T = { planted: 0, caught: 0, soft: 0, missed: 0, clean: 0, fa: 0, softFalse: 0, sOk: 0, sExp: 0, sFalse: 0, sec: 0, calls: 0, failed: 0 };
+  bench.rows.forEach(function (r) {
+    if (r.error) { T.failed++; tb.appendChild(h("tr", null, h("td", { text: r.label }), h("td", { colspan: "8", text: "Run failed: " + r.error }))); return; }
+    T.planted += r.score.planted; T.caught += r.score.caught; T.soft += r.score.softCaught; T.missed += r.score.missed; T.clean += r.score.cleanKeys; T.fa += r.score.falseAlarms; T.softFalse += r.score.softFalse; T.sOk += r.structCaught; T.sExp += r.structExpected; T.sFalse += r.structFalse; T.sec += r.seconds; T.calls += r.calls;
+    tb.appendChild(h("tr", null, h("td", { text: r.label }), h("td", { class: "num", text: String(r.score.planted) }), h("td", { class: "num", text: String(r.score.caught) }), h("td", { class: "num", text: String(r.score.softCaught + r.score.softFalse) }), h("td", { class: "num", text: String(r.score.missed) }), h("td", { class: "num", text: String(r.score.falseAlarms) }), h("td", { class: "num", text: r.structCaught + " / " + r.structExpected + (r.structFalse ? ", " + r.structFalse + " false" : "") }), h("td", { class: "num", text: String(r.calls) }), h("td", { class: "num", text: String(r.seconds) })));
+  });
+  var done = bench.rows.length - T.failed;
+  [[T.caught + " / " + T.planted, "planted key errors caught"], [T.fa + " / " + T.clean, "false alarms on correct keys"], [T.sOk + " / " + T.sExp, "planted total and coverage errors caught"], [done ? Math.round(T.sec / done) + " s" : "n/a", "average time per paper"]]
+    .forEach(function (t) { tiles.appendChild(h("div", { class: "tile" }, h("b", { text: t[0] }), h("span", { text: t[1] }))); });
+  $("bench-when").textContent = "Run on " + bench.when + " with live AI calls on sample papers. " + done + " of " + bench.rows.length + " papers completed." + (T.failed ? " Failed runs are excluded from the totals." : "");
+  bench.totals = T;
+}
+function benchText() {
+  if (!bench) return "No run yet.";
+  var T = bench.totals || {}, L = ["Tadqeeq test bench, run " + bench.when + " (sample papers written for testing; live AI calls)", "Planted key errors caught: " + T.caught + " of " + T.planted + " (flagged as unsure: " + T.soft + ", missed: " + T.missed + ")", "False alarms on correct keys: " + T.fa + " of " + T.clean + " (flagged as unsure: " + T.softFalse + ")", "Planted total and coverage errors caught: " + T.sOk + " of " + T.sExp + " (false structural flags: " + T.sFalse + ")", "Average seconds per paper: " + (bench.rows.length - T.failed ? Math.round(T.sec / (bench.rows.length - T.failed)) : "n/a") + ", AI calls in total: " + T.calls, ""];
+  bench.rows.forEach(function (r) { L.push(r.error ? r.label + ": FAILED " + r.error : r.label + ": planted " + r.score.planted + ", caught " + r.score.caught + ", unsure " + (r.score.softCaught + r.score.softFalse) + ", missed " + r.score.missed + ", false alarms " + r.score.falseAlarms + ", structural " + r.structCaught + "/" + r.structExpected + ", " + r.calls + " calls, " + r.seconds + " s" + (r.inTok ? ", tokens in " + r.inTok + " out " + r.outTok : "") + (r.detail ? " | " + r.detail : "")); });
+  return L.join("\n");
+}
+renderBench();
+$("bench-copy").addEventListener("click", function () { copyText(benchText(), $("bench-msg")); });
+$("bench-go").addEventListener("click", async function () {
+  var btn = this; btn.disabled = true;
+  var runs = SM.benchRuns(); bench = { when: new Date().toISOString().slice(0, 16).replace("T", " "), rows: [] };
+  for (var i = 0; i < runs.length; i++) {
+    var run = runs[i], label = run.title.replace("Grade 9 Mathematics: ", "") + (run.withErrors ? " (planted mistakes)" : " (correct)");
+    $("bench-msg").textContent = "Paper " + (i + 1) + " of " + runs.length + ": " + label + "…";
+    var start = Date.now(), c0 = AI.calls, i0 = AI.inTok, o0 = AI.outTok;
+    try {
+      var ex = await stageExtract(run), out = await stageCheck(ex, function () {});
+      var keyNs = out.flags.filter(function (f) { return f.kind === "key" || f.kind === "nokey"; }).map(function (f) { return f.item; });
+      var softNs = out.flags.filter(function (f) { return f.kind === "dispute" || f.kind === "unverified"; }).map(function (f) { return f.item; });
+      var hasTotal = out.flags.some(function (f) { return f.kind === "marks_total"; }), hasUnc = out.flags.some(function (f) { return f.kind === "uncovered"; });
+      var exp = (run.expectTotalFlag ? 1 : 0) + (run.expectUncovered ? 1 : 0);
+      var caught = (run.expectTotalFlag && hasTotal ? 1 : 0) + (run.expectUncovered && hasUnc ? 1 : 0);
+      var sFalse = (!run.expectTotalFlag && hasTotal ? 1 : 0) + (!run.expectUncovered && hasUnc ? 1 : 0);
+      var detail = [];
+      if (keyNs.length) detail.push("key flags: Q" + keyNs.join(", Q")); if (softNs.length) detail.push("unsure: Q" + softNs.join(", Q")); if (out.stats.selfCorrected) detail.push("self-corrected on second check: " + out.stats.selfCorrected);
+      var wording = out.flags.filter(function (f) { return f.kind === "wording" || f.kind === "options"; }).length; if (wording) detail.push("wording flags: " + wording);
+      bench.rows.push({ label: label, score: E.scoreRun(run.allNs, run.plantedKeyNs, keyNs, softNs), structExpected: exp, structCaught: caught, structFalse: sFalse, seconds: Math.round((Date.now() - start) / 1000), calls: AI.calls - c0, inTok: AI.inTok - i0, outTok: AI.outTok - o0, detail: detail.join("; ") });
+    } catch (e) { bench.rows.push({ label: label, error: friendly(e) }); }
+    renderBench();
+  }
+  try { localStorage.setItem(BENCH_KEY, JSON.stringify(bench)); } catch (e) {}
+  $("bench-msg").textContent = "Finished."; btn.disabled = false;
+});
+})();
+</script>
+</body>
+</html>

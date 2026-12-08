@@ -1,0 +1,15 @@
+{
+  "name": "tadqeeq",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI agent that checks a teacher-written exam paper before use and prepares the moderation report.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/engine.test.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0"
+  }
+}
