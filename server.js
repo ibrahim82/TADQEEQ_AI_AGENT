@@ -15,6 +15,8 @@ const DAILY_CAP = Number(process.env.TADQEEQ_DAILY_CALLS || 600); // protects th
 const PER_IP_PER_HOUR = Number(process.env.TADQEEQ_IP_CALLS || 120);
 const MAX_TOOL_ROUNDS = 12;
 
+const HAS_KEY = Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+if (!HAS_KEY) console.error("ANTHROPIC_API_KEY is not set: AI calls will fail until it is added to the host's environment variables.");
 const client = new Anthropic();
 const STATIC = { "/": "index.html", "/index.html": "index.html", "/engine.js": "engine.js", "/samples.js": "samples.js" };
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8" };
@@ -105,7 +107,7 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { "content-type": TYPES[path.extname(file)], "cache-control": "no-cache" });
     return fs.createReadStream(file).pipe(res);
   }
-  if (req.method === "GET" && url === "/api/health") return send(res, 200, { ok: true, model: MODEL });
+  if (req.method === "GET" && url === "/api/health") return send(res, 200, { ok: HAS_KEY, model: MODEL, ...(HAS_KEY ? {} : { error: "The server's AI key is not set up." }) });
   if (req.method === "POST" && url === "/api/ask") {
     const ip = (req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
     if (!allow(ip)) return send(res, 429, { error: MESSAGES.limit });
@@ -120,6 +122,7 @@ http.createServer(async (req, res) => {
       if (e instanceof Anthropic.RateLimitError) return send(res, 429, { error: "The AI model is busy. Wait a minute and try again." });
       if (e instanceof Anthropic.AuthenticationError) { console.error("Bad API key"); return send(res, 500, { error: "The server's AI key is not set up." }); }
       if (e instanceof Anthropic.APIError) { console.error("API error", e.status, e.message); return send(res, 502, { error: "The AI service returned an error. Try again." }); }
+      if (e && e.name === "CredentialsError") { console.error("ANTHROPIC_API_KEY is not set"); return send(res, 500, { error: "The server's AI key is not set up." }); }
       if (e instanceof SyntaxError) return send(res, 400, { error: "Bad request." });
       console.error(e); return send(res, 500, { error: "Something went wrong. Try again." });
     }

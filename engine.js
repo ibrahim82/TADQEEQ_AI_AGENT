@@ -69,15 +69,18 @@
     return { duplicates: dup };
   }
 
-  /* outcomes: array of strings. solvedByN: { n: {outcome: index|null} } (index is 1-based). */
+  /* outcomes: array of strings. solvedByN: { n: {outcomes: [index, ...]} } or legacy {outcome: index|null} (1-based). A question can assess several outcomes. */
   function coverage(items, outcomes, solvedByN) {
     var per = outcomes.map(function (t, i) { return { index: i + 1, text: t, items: [], marks: 0 }; });
     var unmapped = [];
     items.forEach(function (it) {
       var s = solvedByN[it.n] || {};
-      var o = num(s.outcome);
-      if (o !== null && o >= 1 && o <= per.length) { per[o - 1].items.push(it.n); per[o - 1].marks += num(it.marks) || 0; }
-      else unmapped.push(it.n);
+      var list = [].concat(Array.isArray(s.outcomes) ? s.outcomes : [], s.outcome === undefined ? [] : s.outcome), hit = false;
+      list.map(num).forEach(function (o, i, all) {
+        if (o === null || o < 1 || o > per.length || all.indexOf(o) !== i) return;
+        per[o - 1].items.push(it.n); per[o - 1].marks += num(it.marks) || 0; hit = true;
+      });
+      if (!hit) unmapped.push(it.n);
     });
     return { perOutcome: per, uncovered: per.filter(function (p) { return p.items.length === 0; }), unmapped: outcomes.length ? unmapped : [] };
   }
@@ -114,7 +117,7 @@
     var mk = input.marks;
     if (mk.missing.length) add({ kind: "marks_missing", severity: "fix", ref: "missing", title: "Marks missing", detail: "No marks shown for question(s): " + mk.missing.join(", ") + ".", working: "", fix: "Add marks to these questions." });
     if (mk.totalKnown && mk.statedTotal !== mk.sum) add({ kind: "marks_total", severity: "fix", ref: "total", title: "Marks do not add up", detail: "The paper says " + mk.statedTotal + " marks. The questions add up to " + mk.sum + ".", working: "", fix: "Change the stated total to " + mk.sum + ", or adjust the question marks." });
-    if (!mk.totalKnown) add({ kind: "marks_nototal", severity: "note", ref: "nototal", title: "No total shown on the paper", detail: "The questions add up to " + mk.sum + " marks.", working: "", fix: "Print the total (" + mk.sum + ") on the paper." });
+    if (!mk.totalKnown && mk.sum > 0) add({ kind: "marks_nototal", severity: "note", ref: "nototal", title: "No total shown on the paper", detail: "The questions add up to " + mk.sum + " marks.", working: "", fix: "Print the total (" + mk.sum + ") on the paper." });
 
     if (input.numbering.duplicates.length) add({ kind: "numbering", severity: "fix", ref: "dup", title: "Question numbers repeat", detail: "Repeated number(s): " + input.numbering.duplicates.join(", ") + ".", working: "", fix: "Renumber the questions." });
 

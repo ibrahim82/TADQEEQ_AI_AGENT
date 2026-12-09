@@ -55,6 +55,9 @@ t("uncovered outcome found", () => eq(E.coverage(items, ["o1", "o2"], solved).un
 t("unmapped question found", () => eq(E.coverage(items, ["o1", "o2"], solved).unmapped, ["3"]));
 t("marks per outcome", () => eq(E.coverage(items, ["o1", "o2"], solved).perOutcome[0].marks, 4));
 t("out-of-range outcome index counts as unmapped", () => eq(E.coverage(items, ["o1"], { "1": { outcome: 5 }, "2": { outcome: 1 }, "3": { outcome: 1 } }).unmapped, ["1"]));
+t("one question can cover two outcomes", () => { const c = E.coverage([{ n: "4", marks: null }], ["a", "b"], { "4": { outcomes: [1, 2] } }); eq(c.uncovered, []); eq(c.perOutcome.map(p => p.items), [["4"], ["4"]]); });
+t("duplicate outcome numbers count once", () => eq(E.coverage([{ n: "1", marks: 2 }], ["a"], { "1": { outcomes: [1, 1] } }).perOutcome[0].marks, 2));
+t("empty outcomes list counts as unmapped", () => eq(E.coverage([{ n: "1", marks: 1 }], ["a"], { "1": { outcomes: [] } }).unmapped, ["1"]));
 t("no outcome list: nothing is called unmapped", () => eq(E.coverage(items, [], solved).unmapped, []));
 
 // ---- levels ----
