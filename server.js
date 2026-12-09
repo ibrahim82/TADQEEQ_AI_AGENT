@@ -55,6 +55,7 @@ function readBody(req, limit) {
 async function ask({ prompt, images, calc }) {
   const content = [];
   for (const img of images || []) {
+    if (img.media_type === "application/pdf") { content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: img.data } }); continue; }
     if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(img.media_type)) throw new Error("bad_image");
     content.push({ type: "image", source: { type: "base64", media_type: img.media_type, data: img.data } });
   }
@@ -92,8 +93,8 @@ async function ask({ prompt, images, calc }) {
 }
 
 const MESSAGES = {
-  too_large: "The upload is too large. Use fewer or smaller page photos (under 15 MB in total).",
-  bad_image: "Use PNG, JPEG or WebP photos.",
+  too_large: "The upload is too large. Use a smaller PDF or fewer pages (under 20 MB in total).",
+  bad_image: "Use a PDF, or PNG, JPEG or WebP photos.",
   refused: "The AI model declined this request.",
   too_long: "The paper is too long for one check. Split it into two parts.",
   tool_loop: "The agent used the calculator too many times. Try again.",
@@ -112,7 +113,7 @@ http.createServer(async (req, res) => {
     const ip = (req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
     if (!allow(ip)) return send(res, 429, { error: MESSAGES.limit });
     try {
-      const body = JSON.parse(await readBody(req, 15 * 1024 * 1024));
+      const body = JSON.parse(await readBody(req, 30 * 1024 * 1024));
       if (typeof body.prompt !== "string" || body.prompt.length > 200000) return send(res, 400, { error: "Bad request." });
       const out = await ask(body);
       console.log(new Date().toISOString(), "ask ok", out.model, "in", out.usage.input_tokens, "out", out.usage.output_tokens, "calc", out.toolCalls.length); // no paper text is logged

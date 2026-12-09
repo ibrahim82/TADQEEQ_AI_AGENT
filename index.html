@@ -134,8 +134,9 @@ ul.plain { margin: 0; padding-inline-start: 18px; display: flex; flex-direction:
           <label>Answer key<textarea id="in-key" spellcheck="false"></textarea></label>
           <label>Learning outcomes, one per line<textarea id="in-outcomes" spellcheck="false"></textarea></label>
         </div>
-        <label id="img-wrap" hidden>Or add photos of the pages (the agent reads them)
-          <input type="file" id="in-images" accept="image/png,image/jpeg,image/webp" multiple>
+        <label id="img-wrap" hidden>Or add the paper as a PDF or photos of the pages (the agent reads them)
+          <input type="file" id="in-images" accept="application/pdf,.pdf,image/*" multiple>
+          <span class="hint" id="img-list"></span>
         </label>
         <div class="row">
           <button class="btn" id="go">Check this paper</button>
@@ -298,6 +299,33 @@ var aiReady = (async function () {
   else { b.hidden = true; $("img-wrap").hidden = !AI.images; }
 })();
 
+// Prepare chosen files: PDFs are sent as they are; photos are shrunk to at most 1800 px and sent as JPEG.
+var MAX_PDF = 20 * 1024 * 1024;
+async function prepFiles(files) {
+  var out = [];
+  for (var i = 0; i < files.length; i++) {
+    var f = files[i], name = f.name || "file " + (i + 1);
+    if (f.type === "application/pdf" || /\.pdf$/i.test(name)) {
+      if (f.size > MAX_PDF) throw new Error(name + " is larger than 20 MB. Remove some pages and try again.");
+      out.push({ media_type: "application/pdf", data: await blobToB64(f) });
+      continue;
+    }
+    var bmp;
+    try { bmp = await createImageBitmap(f); }
+    catch (e) { throw new Error(name + " could not be opened. Use a PDF, JPEG or PNG (iPhone HEIC photos: share them as JPEG)."); }
+    var sc = Math.min(1, 1800 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    var blob = await new Promise(function (res) { c.toBlob(res, "image/jpeg", 0.85); });
+    out.push({ media_type: "image/jpeg", data: await blobToB64(blob) });
+  }
+  return out;
+}
+$("in-images").addEventListener("change", function () {
+  var n = Array.prototype.map.call(this.files || [], function (f) { return f.name; });
+  $("img-list").textContent = n.length ? "Added: " + n.join(", ") : "";
+});
+
 function blobToB64(blob) { return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(String(fr.result).split(",")[1]); }; fr.onerror = rej; fr.readAsDataURL(blob); }); }
 
 async function ask(prompt, opts) {
@@ -314,7 +342,7 @@ async function ask(prompt, opts) {
     return r.text;
   }
   var imgs = [];
-  if (opts.images) for (var i = 0; i < opts.images.length; i++) imgs.push({ media_type: opts.images[i].type, data: await blobToB64(opts.images[i]) });
+  if (opts.images && opts.images.length) imgs = await prepFiles(opts.images);
   var resp = await fetch("api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt: prompt, images: imgs, calc: !!opts.tools }) });
   var j = await resp.json();
   if (!resp.ok) throw new Error(j && j.error ? j.error : "The AI service returned an error.");
@@ -346,7 +374,7 @@ function friendly(e) {
 /* ---------- prompts ---------- */
 function pExtract(paper, key, outcomes, hasImages) {
   return "You are the reading step of an exam moderation tool. Copy what is on the exam paper and its answer key. Do not solve anything. Do not correct anything, even an obvious mistake: later steps depend on an exact copy.\n\n" +
-    (hasImages ? "Photos of the pages are attached. Read them together with any text below.\n\n" : "") +
+    (hasImages ? "The paper is attached as a PDF or page photos. Read them together with any text below.\n\n" : "") +
     "EXAM PAPER:\n<<<\n" + (paper || "(none pasted)") + "\n>>>\n\nANSWER KEY:\n<<<\n" + (key || "(none pasted)") + "\n>>>\n\nLEARNING OUTCOMES:\n<<<\n" + (outcomes || "(none)") + "\n>>>\n\n" +
     'Reply with one JSON object and nothing else:\n{"is_exam_paper": true or false, "title": string or null, "stated_total": number or null (the total printed on the paper, not your own sum), "items": [{"n": "question number as printed", "text": "full question text including all parts", "options": ["option texts in order, without letters"] or null, "marks": number or null, "key": "answer for this question copied exactly from the answer key (the letter for multiple choice)" or null, "has_diagram": true if the question refers to a figure, graph or table that is not in the text}], "outcomes": ["each learning outcome"], "problems": ["anything you could not read"]}\n' +
     "A multi-part question (a), (b), (c) is one item. If the input is not an exam paper, set is_exam_paper to false and items to [].";
