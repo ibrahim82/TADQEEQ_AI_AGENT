@@ -135,10 +135,11 @@
         { n: "7", marks: 3, text: "Correct the three errors in this sentence: 'their going to the museum tomorrow because its the last day of the exibition.'", key: "They're going to the museum tomorrow because it's the last day of the exhibition." },
         { n: "8", marks: 3, text: "Read the passage in Question 1 again. Summarise, in your own words, the two reasons Maya nearly did not race and the one reason she did.", key: "Accept: her ankle still hurt from a fall (1) and she nearly stayed home / felt like giving up (1); her brother's painted sign encouraged her (1). Wording may vary." },
         { n: "9", marks: 3, text: "Combine these sentences using a relative clause: 'The scientist won an award. She discovered a new species of frog.'", key: "The scientist who discovered a new species of frog won an award." },
-        { n: "10", marks: 6, text: "Write one paragraph persuading students to join a school clean-up day. Give at least two reasons.", key: "Content 3 + Organisation 1 + Language 2" }
+        { n: "10", marks: 6, text: "Write one paragraph of 120-150 words persuading students to join a school clean-up day. Give at least two reasons.", key: "Content 3 + Organisation 1 + Language 2" }
       ],
       planted: {
         keys: { "1": "A", "3": "A", "10": "Content 3 + Language 2" },
+        texts: { "10": "Write about a school clean-up day." },
         extraOutcome: "Compare how two writers present the same topic"
       }
     },
@@ -161,10 +162,11 @@
         { n: "7", marks: 3, text: "حوّل الجملة الآتية إلى المثنى: «الطالبُ المجتهدُ ناجحٌ».", key: "الطالبانِ المجتهدانِ ناجحانِ" },
         { n: "8", marks: 3, text: "ضع كلمة «مكتبة» في جملة مفيدة من إنشائك، على أن تكون مفعولًا به.", key: "تقبل أي جملة صحيحة تكون فيها «مكتبة» مفعولًا به منصوبًا، مثل: زرتُ مكتبةً كبيرةً أمسِ." },
         { n: "9", marks: 3, text: "صحح الخطأ النحوي في الجملة الآتية: «إنَّ المعلمونَ مخلصونَ في عملهم».", key: "إنَّ المعلمينَ مخلصونَ في عملهم" },
-        { n: "10", marks: 6, text: "اكتب فقرة من خمسة أسطر عن أهمية القراءة في حياة الطالب.", key: "المحتوى ٣ + التنظيم ١ + اللغة ٢" }
+        { n: "10", marks: 6, text: "اكتب فقرة من خمسة أسطر لإقناع زملائك بأهمية القراءة في حياة الطالب.", key: "المحتوى ٣ + التنظيم ١ + اللغة ٢" }
       ],
       planted: {
         keys: { "1": "د", "6": "الطالبُ: مفعول به منصوب وعلامة نصبه الفتحة الظاهرة. الكتابَ: فاعل مرفوع وعلامة رفعه الضمة الظاهرة." },
+        texts: { "10": "اكتب عن القراءة." },
         total: 30,
         extraOutcome: "تحليل صورة بلاغية في نص شعري"
       }
@@ -190,7 +192,7 @@
     var key = [ar ? "مفتاح الإجابة" : "Answer key"];
     p.items.forEach(function (it) {
       var marks = (pl.marks && pl.marks[it.n]) || it.marks;
-      paper.push((ar ? arNum(it.n) : it.n) + ". " + it.text + "  [" + (ar ? arNum(marks) + (marks === 1 ? " درجة]" : " درجات]") : marks + (marks === 1 ? " mark]" : " marks]")));
+      paper.push((ar ? arNum(it.n) : it.n) + ". " + ((pl.texts && pl.texts[it.n]) || it.text) + "  [" + (ar ? arNum(marks) + (marks === 1 ? " درجة]" : " درجات]") : marks + (marks === 1 ? " mark]" : " marks]")));
       if (it.options) it.options.forEach(function (o, i) { paper.push("   " + (ar ? AR_LETTERS[i] : LETTERS[i]) + ") " + o); });
       paper.push("");
       key.push((ar ? arNum(it.n) : it.n) + ". " + ((pl.keys && pl.keys[it.n]) || it.key));
@@ -202,6 +204,7 @@
       paperText: paper.join("\n"), keyText: key.join("\n"), outcomesText: outcomes.join("\n"),
       allNs: p.items.map(function (it) { return it.n; }),
       plantedKeyNs: pl.keys ? Object.keys(pl.keys) : [],
+      plantedTextNs: pl.texts ? Object.keys(pl.texts) : [],
       plantedStructural: (pl.total ? 1 : 0) + (pl.marks ? 1 : 0) + (pl.extraOutcome ? 1 : 0),
       expectTotalFlag: !!(pl.total || pl.marks), expectUncovered: !!pl.extraOutcome
     };
