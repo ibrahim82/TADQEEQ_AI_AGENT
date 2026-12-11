@@ -160,6 +160,143 @@
       tooLong: !!(known && missing.length === 0 && total > duration * 1.1) };
   }
 
+
+  /* ---------- subject packs (v0.4.0) ----------
+     One shared definition used by the page (selector + helper text), the
+     client-side prompts and the hosted server (allowlist + prompt guidance),
+     so the three can never drift apart. */
+  var SUBJECTS = {
+    mathematics: { label: "Mathematics",
+      helper: "Blind solving, calculator-checked arithmetic, marks, coverage and timing.",
+      guidance: "Subject: Mathematics. Check arithmetic exactly with the calculator tool, equivalent forms, and whether every part of a multi-part answer is present." },
+    science: { label: "Science",
+      helper: "Units and conversions, significant figures, balanced equations, and command words matched to marks.",
+      guidance: "Subject: Science. Check units and unit conversions (the key must use the unit the question asks for, or show the conversion), significant figures and sensible rounding, balanced chemical equations (atoms and charge on both sides), and command words against marks (state = recall a fact, describe = say what happens, explain = give reasons; a 1-mark 'explain' or a 4-mark 'state' is a wording concern). If a question depends on a diagram, graph or table that is not in the text, say it cannot be solved rather than guessing: diagram-dependent questions are reported as not checked." },
+    english: { label: "English",
+      helper: "Comprehension answer ranges, ambiguous options, grammar keys, and writing-rubric marks.",
+      guidance: "Subject: English. For comprehension, judge against the passage: accept any answer the passage supports, including acceptable paraphrases and a range of valid wordings; only disagree when the key contradicts the passage or asserts something it does not say. For multiple choice, check whether more than one option is defensible from the text or grammar. Check grammar keys for tense, agreement and punctuation correctness. For writing tasks, check the rubric/mark-per-point alignment: rubric points should sum to the question marks and reward what the task asks for. Do not flag acceptable paraphrases, alternative valid interpretations supported by the text, or a correct-but-less-complete key." },
+    arabic: { label: "Arabic",
+      helper: "Arabic grammar and diacritics in the key, أ ب ج د options, Arabic-Indic digits, and reading answer ranges.",
+      guidance: "Subject: Arabic. Preserve Arabic text, answers and numerals exactly as printed, including Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩) and right-to-left order. Multiple-choice options are labelled أ ب ج د هـ و ز ح for A B C D E F G H; copy key letters exactly and never transliterate them in extraction. Check Arabic grammar (النحو) and diacritics (التشكيل) in the key: case endings, agreement, and verb forms must be correct for the sentence as written. For reading comprehension, accept any answer the text supports, including acceptable paraphrases; only disagree when the key contradicts the text. For writing tasks, check rubric points sum to the question marks. Answers stay in Arabic." },
+    other: { label: "Other",
+      helper: "The standard checks: blind solving, key comparison, marks, coverage and timing.",
+      guidance: "Subject: Other. Apply the standard checks: solve blind, compare with the key, and accept equivalent forms and correct-but-less-complete answers." }
+  };
+  function subjectGuidance(subject) {
+    var s = SUBJECTS[subject] || SUBJECTS.mathematics;
+    return s.guidance + "\n";
+  }
+  function subjectLabel(subject) { return (SUBJECTS[subject] || SUBJECTS.mathematics).label; }
+
+  /* --- Science: required unit vs key unit (deterministic, low false-alarm) ---
+     Only fires when the question explicitly asks for a unit ("in cm",
+     "to metres", "how many cm") AND the key is one plain number with one
+     explicit unit, and that unit is not the required one. A key that shows
+     the conversion ("50 cm = 0.5 m") contains the required unit, so it is
+     never flagged. Multi-part keys are skipped. */
+  var UNITS = [
+    ["m/s", ["m/s", "m s-1", "metres per second", "meters per second"]],
+    ["cm", ["cm", "centimetres", "centimeters", "centimetre", "centimeter"]],
+    ["mm", ["mm", "millimetres", "millimeters", "millimetre", "millimeter"]],
+    ["km", ["km", "kilometres", "kilometers", "kilometre", "kilometer"]],
+    ["kg", ["kg", "kilograms", "kilogram"]],
+    ["kJ", ["kJ", "kilojoules", "kilojoule"]],
+    ["ml", ["ml", "mL", "millilitres", "milliliters", "millilitre", "milliliter"]],
+    ["mol", ["mol", "moles", "mole"]],
+    ["min", ["min", "minutes", "minute"]],
+    ["ohm", ["ohm", "ohms", "Ω"]],
+    ["°C", ["°C", "degrees celsius", "degrees C"]],
+    ["Pa", ["Pa", "pascals", "pascal"]],
+    ["m", ["m", "metres", "meters", "metre", "meter"]],
+    ["g", ["g", "grams", "gram"]],
+    ["s", ["s", "seconds", "second"]],
+    ["J", ["J", "joules", "joule"]],
+    ["W", ["W", "watts", "watt"]],
+    ["V", ["V", "volts", "volt"]],
+    ["A", ["A", "amps", "amperes", "ampere", "amp"]],
+    ["N", ["N", "newtons", "newton"]],
+    ["L", ["L", "litres", "liters", "litre", "liter"]]
+  ];
+  function unitAlternation() {
+    var all = [];
+    UNITS.forEach(function (u) { u[1].forEach(function (a) { all.push(a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")); }); });
+    return all.sort(function (a, b) { return b.length - a.length; }).join("|");
+  }
+  function canonicalUnit(text) {
+    if (!text) return null;
+    var t = String(text).trim();
+    for (var i = 0; i < UNITS.length; i++)
+      for (var j = 0; j < UNITS[i][1].length; j++)
+        if (UNITS[i][1][j] === t) return UNITS[i][0];
+    return null;
+  }
+  function requiredUnit(questionText) {
+    var t = latinDigits(String(questionText || ""));
+    var re = new RegExp("(?:\\banswer\\s+in|\\bgive[^.]{0,40}?\\bin|\\bexpress[^.]{0,40}?\\bin|\\bconvert[^.]{0,60}?\\bto|\\bhow many|\\bin)\\s+(" + unitAlternation() + ")(?![\\p{L}/])", "gu");
+    var m, found = null;
+    while ((m = re.exec(t))) found = m[1]; // last explicit instruction wins
+    return found ? canonicalUnit(found) : null;
+  }
+  function keyUnit(key) {
+    if (key === null || key === undefined) return null;
+    var t = latinDigits(String(key)).trim();
+    if (/\(a\)|\(b\)|;/.test(t)) return null; // multi-part: skip
+    var m = new RegExp("^(-?\\d+(?:\\.\\d+)?)\\s*(" + unitAlternation() + ")(?![\\p{L}/])\\.?$", "u").exec(t);
+    return m ? canonicalUnit(m[2]) : null;
+  }
+  function keyContainsUnit(key, unit) {
+    var aliases = (UNITS.filter(function (u) { return u[0] === unit; })[0] || [])[1] || [];
+    var t = latinDigits(String(key || ""));
+    return aliases.some(function (a) {
+      return new RegExp("(?:^|[^\\p{L}])" + a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\p{L}/])", "u").test(t);
+    });
+  }
+
+  /* --- English/Arabic: rubric points vs question marks ---
+     Only fires when the key lists at least two labelled point values
+     ("Content 3 + Language 2", "المحتوى ٣ + اللغة ٢") whose sum is not the
+     question's marks. A trailing "= 6" total is ignored. */
+  function rubricSum(key) {
+    if (key === null || key === undefined) return null;
+    var t = latinDigits(String(key)).replace(/=\s*\d+(?:\.\d+)?\s*$/, "");
+    if (!/\+/.test(t) && !/[,،;]/.test(t)) return null;
+    var terms = [], re = /([\p{L}][\p{L} ]{1,30}?)\s*[:：]?\s*(\d+(?:\.\d+)?)\s*(?:marks?|درجات|درجة|نقاط|نقطة)?(?=\s*(?:\+|[,،;]|$))/gu, m;
+    while ((m = re.exec(t))) {
+      var label = m[1].trim().replace(/^(?:and|و)\s+/i, "");
+      if (label.length < 3) continue;
+      if (/^(?:mark|marks|total|درجة|درجات)$/i.test(label)) continue;
+      terms.push({ label: label, points: parseFloat(m[2]) });
+    }
+    if (terms.length < 2) return null;
+    return { terms: terms, sum: terms.reduce(function (s, x) { return s + x.points; }, 0) };
+  }
+
+  /* Subject-specific deterministic checks. Returns flag objects in the same
+     shape buildFlags produces. Severity "check" (review): these are explicit
+     parses, but a teacher may have a deliberate reason, so never must-fix. */
+  function subjectChecks(items, subject) {
+    var out = [];
+    (items || []).forEach(function (it) {
+      if (subject === "science") {
+        var req = requiredUnit(it.text), ku = keyUnit(it.key);
+        if (req && ku && ku !== req && !keyContainsUnit(it.key, req))
+          out.push({ kind: "unit_mismatch", severity: "check", item: it.n,
+            title: "Question " + it.n + ": key unit does not match the question",
+            detail: "The question asks for the answer in " + req + ", but the key gives it in " + ku + " (" + it.key + ") with no conversion shown.",
+            working: "", fix: "Convert the key answer for question " + it.n + " to " + req + ", or show the conversion in the key." });
+      }
+      if (subject === "english" || subject === "arabic") {
+        var r = rubricSum(it.key), marks = num(it.marks);
+        if (r && marks !== null && Math.abs(r.sum - marks) > 1e-9)
+          out.push({ kind: "rubric_sum", severity: "check", item: it.n,
+            title: "Question " + it.n + ": rubric points do not add up to the marks",
+            detail: "The key rubric (" + r.terms.map(function (x) { return x.label + " " + x.points; }).join(" + ") + ") adds up to " + r.sum + ", but the question is worth " + marks + " marks.",
+            working: "", fix: "Adjust the rubric points for question " + it.n + " so they add up to " + marks + ", or change the question marks." });
+      }
+    });
+    return out;
+  }
+
   /* results: { n: {status, agentAnswer, working, reason} }
      status: match | key_error | unresolved | unverified | no_key */
   function buildFlags(input) {
@@ -208,6 +345,8 @@
       title: "Paper may be too long for the time allowed",
       detail: "Estimated completion time is about " + tm.estimated + " minutes, but the exam duration is " + tm.duration + " minutes (" + tm.pctOfDuration + "% of the time allowed). Estimates assume a typical student working steadily.",
       working: "", fix: "Shorten the paper, reduce marks on the longest questions, or extend the duration." });
+
+    (input.subjectChecks || (input.subject ? subjectChecks(items, input.subject) : [])).forEach(function (f) { add(f); });
 
     // Messy input can generate the same flag twice (e.g. a repeated question
     // number); keep only the first of each kind+item+title.
@@ -267,5 +406,5 @@ function calc(expr) {
   return Math.round(out * 1e10) / 1e10;
 }
 
-  return { calc: calc, num: num, parseSingleNumber: parseSingleNumber, letter: letter, quickCompare: quickCompare, marksCheck: marksCheck, numbering: numbering, coverage: coverage, levels: levels, duplicateQuestions: duplicateQuestions, normalizeQuestionText: normalizeQuestionText, timeCheck: timeCheck, buildFlags: buildFlags, signoffState: signoffState, scoreRun: scoreRun };
+  return { SUBJECTS: SUBJECTS, subjectGuidance: subjectGuidance, subjectLabel: subjectLabel, requiredUnit: requiredUnit, keyUnit: keyUnit, rubricSum: rubricSum, subjectChecks: subjectChecks, calc: calc, num: num, parseSingleNumber: parseSingleNumber, letter: letter, quickCompare: quickCompare, marksCheck: marksCheck, numbering: numbering, coverage: coverage, levels: levels, duplicateQuestions: duplicateQuestions, normalizeQuestionText: normalizeQuestionText, timeCheck: timeCheck, buildFlags: buildFlags, signoffState: signoffState, scoreRun: scoreRun };
 });

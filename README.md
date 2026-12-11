@@ -19,17 +19,29 @@ Tadqeeq turns that workflow into one auditable agent run that takes minutes.
 
 ## How the agent works
 
-1. **Trigger** — a teacher adds the paper (paste text, upload a PDF, or add page photos), its answer key, the learning outcomes, and optionally the exam duration.
+1. **Trigger** — a teacher picks the subject (Mathematics, Science, English, Arabic or Other), adds the paper (paste text, upload a PDF, or add page photos), its answer key, the learning outcomes, and optionally the exam duration.
 2. **Read** — the AI copies each question, mark and key answer exactly. It does not solve or correct anything yet.
 3. **Teacher confirms** — the teacher checks what was read and fixes any misread mark or answer. Solving only starts after this human confirmation.
 4. **Solve blind** — the AI solves every question without the answer key, using a calculator tool for all arithmetic, and estimates student time per question.
 5. **Compare** — deterministic code compares multiple-choice letters and plain numbers; an AI judge compares written answers for equivalence (1/2 vs 0.5, wording, language).
 6. **Second check (adjudication)** — where agent and key disagree, the question is solved again from scratch with the two answers unlabelled and randomly ordered. A key is flagged as wrong only when two independent solutions agree against it.
-7. **Rules in code** — marks totals and missing marks, repeated question numbers, duplicate/near-duplicate questions, outcome coverage, thinking-level balance (recall / apply / reason), and estimated time vs exam duration.
+7. **Rules in code** — marks totals and missing marks, repeated question numbers, duplicate/near-duplicate questions, outcome coverage, thinking-level balance (recall / apply / reason), estimated time vs exam duration, and subject-pack rules (science key units, language rubric sums).
 8. **Teacher decides** — every flag is accepted ("I will change it") or dismissed ("the paper is right"). For an uncovered outcome, the agent can **draft a replacement question** (with key and marks) for the teacher to approve and edit — it is never inserted automatically.
 9. **Head of department signs** — sign-off is blocked until every must-fix/check flag has a decision. The moderation report can be copied, downloaded as `.txt`, or printed for the department file.
 
 Every step, decision, calculator call and human action is shown live in the agent activity log.
+
+## Subject packs (v0.4.0)
+
+Picking a subject changes the checks, not just the label. Subject guidance is defined once in `engine.js` and shared by the page, the client-side prompts and the hosted server, which validates the subject against an allowlist (unknown subjects are rejected; prompts are still built server-side).
+
+- **Mathematics** (default): calculator-checked arithmetic, equivalent forms. The seeded test bench is mathematics.
+- **Science**: units and conversions — code flags a key given in a different unit from the one the question asks for, when both are explicit and no conversion is shown — plus significant figures, balanced chemical equations, and command words (state / describe / explain) matched to marks. Diagram-dependent questions are reported "not checked", never guessed.
+- **English**: comprehension keys judged against the passage with acceptable-answer ranges (paraphrases supported by the text are accepted), ambiguous multiple-choice detection, grammar-key correctness, and writing-rubric points checked against the question marks in code.
+- **Arabic**: grammar (النحو) and diacritics (التشكيل) in the key, أ ب ج د option letters, Arabic-Indic digits, RTL papers, reading answer ranges, and rubric sums checked in code.
+- **Other**: the standard checks.
+
+Each pack ships a Grade 9 sample paper in correct and planted-mistakes versions (science: wrong-unit key, wrong density, unbalanced equation, wrong total, uncovered outcome; English: comprehension key contradicting the passage, wrong grammar key, rubric points not summing to the marks, uncovered outcome; Arabic: wrong MCQ letter, swapped إعراب, wrong total, uncovered outcome). Subject samples are checked individually from step 1; they are deliberately **not** added to the test bench, so the verified bench numbers and its cost stay unchanged until subject benches are run and verified separately.
 
 ## Reliability design
 
@@ -48,7 +60,7 @@ Every step, decision, calculator call and human action is shown live in the agen
 - **Prompt-injection resistance**: paper content is passed as JSON data with explicit instructions to treat it as untrusted content, never as instructions.
 - **Rate limits** per IP and per day protect the API budget; security headers (CSP, `nosniff`, frame denial, referrer policy) are set on every response.
 - **Privacy**: paper text/photos are sent to the AI model to be read and solved and are not stored by the server; server logs contain only timestamps, token counts and calculator-call counts — never paper text. Nothing is kept in the browser except the last test-bench result. The report leaves the page only when the teacher copies, downloads or prints it.
-- **Arabic**: Arabic papers are supported — question text and answers stay in Arabic (RTL-aware inputs and report), while flags and the report framework are in English. Arabic is less battle-tested than English maths; see Limits in the app.
+- **Arabic**: Arabic papers are supported — question text and answers stay in Arabic (RTL-aware inputs and report), while flags and the report framework are in English. The Arabic subject pack adds grammar/diacritic, option-letter and rubric checks; it is less battle-tested than English maths, and language acceptable-answer ranges remain the AI judge's call with the teacher deciding every flag. See Limits in the app.
 
 ## Business model (planned)
 
@@ -99,11 +111,13 @@ Then open the app, load a sample paper *with planted mistakes*, and run a check;
 |---|---|
 | `index.html` | The whole UI and agent pipeline (extract → confirm → solve → compare → adjudicate → flags → sign-off) |
 | `engine.js` | Pure deterministic checks: comparison, marks, coverage, levels, duplicates, timing, flags, sign-off, calculator |
-| `samples.js` | Six sample Grade 9 maths papers with planted errors for the test bench |
+| `samples.js` | Sample Grade 9 papers with planted errors: three mathematics papers for the test bench, plus Science, English and Arabic subject-pack papers |
 | `server.js` | Static host + structured, validated AI endpoint with server-side prompts and rate limits |
 | `tests/engine.test.js` | Engine unit tests |
 
 ## Changelog
+
+- **v0.4.0 (subject packs):** subject selector (Mathematics / Science / English / Arabic / Other) in step 1, passed in every structured API payload and validated server-side against an allowlist (unknown subject = 400). Per-subject prompt guidance for extract/solve/judge/adjudicate/generate, defined once in `engine.js` and shared by page and server. Deterministic subject checks in code: science required-unit vs key-unit mismatch, and English/Arabic rubric-points vs question-marks sums — both review-severity and only on explicit parses. New Grade 9 Science, English and Arabic sample papers (correct + planted-mistakes, Arabic samples in RTL with أ ب ج د options and Arabic-Indic digits), grouped in the sample picker; selecting a sample sets the subject. Report, corrected key and agent log name the subject; How tab gains a Subject packs section and honest limits. The seeded mathematics bench is unchanged and subject samples are not added to the bench run. 174 unit tests.
 
 - **v0.3.1 (visual fixes):** sticky step progress no longer obscures headings (scroll offsets + smaller translucent stepper, hidden on Test bench/How tabs, tab switches land at the top); paper/key/outcomes columns stack earlier (2+1 below 1180px) with equalised label rows and textarea scroll reset on sample load; the verified bench result is now a gold hero badge linking to the Test bench tab; duplicated storage wording removed from the upload zone and select/file/duration controls restyled; the idle agent-activity card explains what the agent will do; How-tab prose uses the full width (two columns on wide screens); hero is more compact on short viewports. No checking logic changed.
 
@@ -114,7 +128,7 @@ Then open the app, load a sample paper *with planted mistakes*, and run a check;
 
 ## Roadmap
 
-- Deeper Arabic support and more subjects (science, English, humanities), including long-answer mark-scheme checks.
+- Verified per-subject test benches (science, English, Arabic) and more subjects (humanities, business), including long-answer mark-scheme checks.
 - Diagram/graph question handling via page images end-to-end.
 - Department analytics and term-level blueprint (table of specifications) checks.
 - Word/Google Docs import, LMS/SIS and Google Workspace / Microsoft 365 integrations; school accounts and saved moderation history with role-based sign-off.

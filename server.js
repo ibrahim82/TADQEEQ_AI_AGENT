@@ -115,6 +115,15 @@ function validateImages(v) {
   });
 }
 
+/* Subject packs: only allowlisted subjects reach a prompt. A missing
+   subject (older client) defaults to mathematics; an unknown one is a
+   bad request, never interpolated into a prompt. */
+function validateSubject(v) {
+  if (v === null || v === undefined) return "mathematics";
+  if (typeof v !== "string" || !Object.prototype.hasOwnProperty.call(E.SUBJECTS, v)) bad();
+  return v;
+}
+
 /* ---------- server-side prompt construction ----------
    Paper content is untrusted data, never instructions. Question and answer
    text keep the paper's own language (Arabic papers stay Arabic); the
@@ -126,7 +135,7 @@ const GUARD =
   "Your own explanatory text may be in English.\n\n";
 
 function pExtract(p, hasImages) {
-  return GUARD + "You are the reading step of an exam moderation tool. Copy what is on the exam paper and its answer key. Do not solve anything. Do not correct anything, even an obvious mistake: later steps depend on an exact copy.\n\n" +
+  return GUARD + E.subjectGuidance(p.subject) + "You are the reading step of an exam moderation tool. Copy what is on the exam paper and its answer key. Do not solve anything. Do not correct anything, even an obvious mistake: later steps depend on an exact copy.\n\n" +
     (hasImages ? "The paper is attached as a PDF or page photos. Read them together with any text below.\n\n" : "") +
     "DATA:\n" + JSON.stringify({ exam_paper: p.paperText || "(none pasted)", answer_key: p.keyText || "(none pasted)", learning_outcomes: p.outcomesText || "(none)" }) + "\n\n" +
     'Reply with one JSON object and nothing else:\n{"is_exam_paper": true or false, "title": string or null, "stated_total": number or null (the total printed on the paper, not your own sum), "items": [{"n": "question number as printed", "text": "full question text including all parts, in the paper\'s language", "options": ["option texts in order, without letters"] or null, "marks": number or null, "key": "answer for this question copied exactly from the answer key (for multiple choice, the option letter exactly as printed, including Arabic letters أ ب ج د هـ و ز ح; do not transliterate)" or null, "has_diagram": true if the question refers to a figure, graph or table that is not in the text}], "outcomes": ["each learning outcome"], "problems": ["anything you could not read, in plain teacher language with no field names, JSON terms or null"]}\n' +
@@ -136,7 +145,7 @@ function pExtract(p, hasImages) {
 }
 function pSolve(p) {
   const qs = p.items.map((it) => ({ n: it.n, text: it.text, options: it.options ? it.options.map((o, i) => "ABCDEFGH"[i] + ") " + o) : null, marks: it.marks, has_diagram: !!it.has_diagram }));
-  return GUARD + "You are the solving step of an exam moderation tool. Solve each question yourself, carefully, as a subject expert. You have no answer key and must not guess what a key might say. Use the calc tool for every calculation. Answer in the language of each question.\n\n" +
+  return GUARD + E.subjectGuidance(p.subject) + "You are the solving step of an exam moderation tool. Solve each question yourself, carefully, as a subject expert. You have no answer key and must not guess what a key might say. Use the calc tool for every calculation. Answer in the language of each question.\n\n" +
     "DATA:\n" + JSON.stringify({ questions: qs, learning_outcomes_numbered_from_1: p.outcomes }) + "\n\n" +
     'Reply with one JSON object and nothing else:\n{"solutions": [{"n": "question number", "answer": "your final answer, short, in the question\'s language; for multi-part questions give every part as (a) ... (b) ...", "mcq_letter": "letter of the correct option" or null, "other_correct_options": ["letters of any other option that is also fully correct"], "working": "the key steps in under 60 words", "confidence": "high" | "medium" | "low", "cannot_solve": null or "why, for example the diagram is needed", "ambiguity": null or "a real defect in the question: missing information, two valid readings, or no correct option", "outcomes": [numbers of every listed outcome this question assesses, best first; follow any outcome or criterion codes printed beside the question or its section; [] if none fits], "level": "recall" | "apply" | "reason", "estimated_minutes": number, realistic minutes for a typical student to answer this question, including reading time}]}\n' +
     "Levels: recall = remember a fact or do one routine step. apply = use a known method that takes several steps. reason = model a situation, explain, justify, or solve an unfamiliar problem.\n" +
@@ -144,16 +153,16 @@ function pSolve(p) {
     "Set ambiguity only for a real defect that would affect a student's answer. Ordinary wording is not a defect; leave it null.";
 }
 function pJudge(p) {
-  return GUARD + "For each question below there are two answers, A and B. Decide whether they are the same answer. Ignore differences of format, notation, order, wording, language of explanation and equivalent forms (1/2 and 0.5, x<-3 and 'x is less than -3'). For a multi-part question every part must agree. If one answer is correct but less complete than the other and does not contradict it (for example it omits a secondary detail, an alternative form, or part of the explanation), that is still the same answer: verdict same. Only verdict different when the answers contradict each other or one asserts something the other shows to be wrong. Do not decide which is right.\n\nDATA:\n" + JSON.stringify(p.pairs) +
+  return GUARD + E.subjectGuidance(p.subject) + "For each question below there are two answers, A and B. Decide whether they are the same answer. Ignore differences of format, notation, order, wording, language of explanation and equivalent forms (1/2 and 0.5, x<-3 and 'x is less than -3'). For a multi-part question every part must agree. If one answer is correct but less complete than the other and does not contradict it (for example it omits a secondary detail, an alternative form, or part of the explanation), that is still the same answer: verdict same. Only verdict different when the answers contradict each other or one asserts something the other shows to be wrong. Do not decide which is right.\n\nDATA:\n" + JSON.stringify(p.pairs) +
     '\n\nReply with one JSON object and nothing else:\n{"verdicts": [{"n": "question number", "verdict": "same" | "different" | "cannot_tell", "differs_on": null or "which part differs"}]}';
 }
 function pAdjudicate(p) {
-  return GUARD + "Two markers disagree about the questions below. For each one, first solve the question yourself from scratch, step by step, using the calc tool for every calculation. Only then compare your result with answers A and B. Either, both or neither may be correct. If your own answer agrees in substance with one answer and the other is correct but less complete without contradicting it, rule both: being less complete is not being wrong. Only rule for one side alone when the other contradicts the correct answer or asserts something wrong. Do not assume anything about where A and B came from. Answer in the language of each question.\n\nDATA:\n" + JSON.stringify(p.cases) +
+  return GUARD + E.subjectGuidance(p.subject) + "Two markers disagree about the questions below. For each one, first solve the question yourself from scratch, step by step, using the calc tool for every calculation. Only then compare your result with answers A and B. Either, both or neither may be correct. If your own answer agrees in substance with one answer and the other is correct but less complete without contradicting it, rule both: being less complete is not being wrong. Only rule for one side alone when the other contradicts the correct answer or asserts something wrong. Do not assume anything about where A and B came from. Answer in the language of each question.\n\nDATA:\n" + JSON.stringify(p.cases) +
     '\n\nReply with one JSON object and nothing else:\n{"rulings": [{"n": "question number", "own_answer": "your answer", "working": "key steps in under 60 words", "correct": "A" | "B" | "both" | "neither"}]}';
 }
 function pGenerate(p) {
-  return GUARD + "You are drafting ONE replacement exam question for a teacher to review. It must assess the given learning outcome, match the level, style and language of the sample questions from the same paper, and have exactly one correct answer. Use the calc tool for any arithmetic so the key is exact. This is a draft: a teacher must approve and edit it before use.\n\nDATA:\n" +
-    JSON.stringify({ outcome_to_assess: p.outcome, paper_title: p.title, sample_questions_from_paper: p.sampleQuestions }) +
+  return GUARD + E.subjectGuidance(p.subject) + "You are drafting ONE replacement exam question for a teacher to review. It must assess the given learning outcome, match the level, style and language of the sample questions from the same paper, and have exactly one correct answer. Use the calc tool for any arithmetic so the key is exact. This is a draft: a teacher must approve and edit it before use.\n\nDATA:\n" +
+    JSON.stringify({ subject: E.subjectLabel(p.subject), outcome_to_assess: p.outcome, paper_title: p.title, sample_questions_from_paper: p.sampleQuestions }) +
     '\n\nReply with one JSON object and nothing else:\n{"question": "question text, in the paper\'s language", "options": ["four options without letters"] or null for a written-answer question, "answer": "the correct answer (letter and value for multiple choice)", "marks": number, "estimated_minutes": number, "rationale": "one sentence: why this assesses the outcome"}';
 }
 
@@ -162,7 +171,7 @@ const KINDS = {
     calc: false, images: true,
     build(body) {
       const p = body.payload; if (!isObj(p)) bad();
-      const clean = { paperText: str(p.paperText || "", 80000, true), keyText: str(p.keyText || "", 40000, true), outcomesText: str(p.outcomesText || "", 20000, true) };
+      const clean = { subject: validateSubject(p.subject), paperText: str(p.paperText || "", 80000, true), keyText: str(p.keyText || "", 40000, true), outcomesText: str(p.outcomesText || "", 20000, true) };
       const images = validateImages(body.images);
       if (!clean.paperText.trim() && !images.length) bad();
       return { prompt: pExtract(clean, images.length > 0), images };
@@ -172,7 +181,7 @@ const KINDS = {
     calc: true, images: false,
     build(body) {
       const p = body.payload; if (!isObj(p)) bad();
-      return { prompt: pSolve({ items: validateItems(p.items), outcomes: strList(p.outcomes, 40, 1000) || [] }), images: [] };
+      return { prompt: pSolve({ subject: validateSubject(p.subject), items: validateItems(p.items), outcomes: strList(p.outcomes, 40, 1000) || [] }), images: [] };
     },
   },
   judge: {
@@ -180,7 +189,7 @@ const KINDS = {
     build(body) {
       const p = body.payload; if (!isObj(p) || !Array.isArray(p.pairs) || !p.pairs.length || p.pairs.length > MAX_ITEMS) bad();
       const pairs = p.pairs.map((x) => { if (!isObj(x)) bad(); return { n: str(String(x.n || ""), 20), question: str(x.question, 8000), A: str(String(x.A === null || x.A === undefined ? "" : x.A), 4000, true), B: str(String(x.B === null || x.B === undefined ? "" : x.B), 4000, true) }; });
-      return { prompt: pJudge({ pairs }), images: [] };
+      return { prompt: pJudge({ subject: validateSubject(p.subject), pairs }), images: [] };
     },
   },
   adjudicate: {
@@ -188,14 +197,14 @@ const KINDS = {
     build(body) {
       const p = body.payload; if (!isObj(p) || !Array.isArray(p.cases) || !p.cases.length || p.cases.length > MAX_ITEMS) bad();
       const cases = p.cases.map((x) => { if (!isObj(x)) bad(); return { n: str(String(x.n || ""), 20), question: str(x.question, 8000), options: strList(x.options, 8, 2000), A: str(String(x.A === null || x.A === undefined ? "" : x.A), 4000, true), B: str(String(x.B === null || x.B === undefined ? "" : x.B), 4000, true) }; });
-      return { prompt: pAdjudicate({ cases }), images: [] };
+      return { prompt: pAdjudicate({ subject: validateSubject(p.subject), cases }), images: [] };
     },
   },
   generate: {
     calc: true, images: false,
     build(body) {
       const p = body.payload; if (!isObj(p)) bad();
-      const clean = { outcome: str(p.outcome, 1000), title: optStr(p.title, 300) || "", sampleQuestions: strList(p.sampleQuestions, 10, 2000) || [] };
+      const clean = { subject: validateSubject(p.subject), outcome: str(p.outcome, 1000), title: optStr(p.title, 300) || "", sampleQuestions: strList(p.sampleQuestions, 10, 2000) || [] };
       return { prompt: pGenerate(clean), images: [] };
     },
   },
@@ -271,7 +280,7 @@ http.createServer(async (req, res) => {
       if (!kind.images && body.images && body.images.length) throw new Error("bad_request");
       const built = kind.build(body);
       const out = await ask({ prompt: built.prompt, images: built.images, calc: kind.calc });
-      console.log(new Date().toISOString(), "ask ok", body.kind, out.model, "in", out.usage.input_tokens, "out", out.usage.output_tokens, "calc", out.toolCalls.length); // no paper text is logged
+      console.log(new Date().toISOString(), "ask ok", body.kind, validateSubject(body.payload && body.payload.subject), out.model, "in", out.usage.input_tokens, "out", out.usage.output_tokens, "calc", out.toolCalls.length); // no paper text is logged
       return send(res, 200, out);
     } catch (e) {
       if (MESSAGES[e.message]) return send(res, e.message === "too_large" ? 413 : e.message === "bad_request" ? 400 : 422, { error: MESSAGES[e.message] });

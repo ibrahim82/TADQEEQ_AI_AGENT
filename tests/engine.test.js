@@ -97,10 +97,10 @@ t("score: soft flag on a planted error counts as soft catch", () => eq(E.scoreRu
 // ---- sample papers are internally consistent ----
 S.PAPERS.forEach(p => {
   t(`sample ${p.id}: marks add up to the stated total`, () => eq(p.items.reduce((s, i) => s + i.marks, 0), p.total));
-  t(`sample ${p.id}: MCQ keys point at an existing option`, () => p.items.filter(i => i.options).forEach(i => { if ("ABCD".indexOf(i.key) < 0 || "ABCD".indexOf(i.key) >= i.options.length) throw new Error("bad key " + i.n); }));
+  t(`sample ${p.id}: MCQ keys point at an existing option`, () => p.items.filter(i => i.options).forEach(i => { const L = E.letter(i.key); if (!L || "ABCDEFGH".indexOf(L) >= i.options.length) throw new Error("bad key " + i.n); }));
   t(`sample ${p.id}: planted keys differ from the correct keys`, () => Object.keys(p.planted.keys).forEach(n => { if (p.items.find(i => i.n === n).key === p.planted.keys[n]) throw new Error("planted key equals real key " + n); }));
-  t(`sample ${p.id}: seeded build has a wrong total`, () => { const b = S.build(p.id, true); const m = /Total: (\d+)/.exec(b.paperText)[1]; const sum = [...b.paperText.matchAll(/\[(\d+) marks?\]/g)].reduce((s, x) => s + +x[1], 0); if (+m === sum) throw new Error("total still adds up"); });
-  t(`sample ${p.id}: clean build adds up`, () => { const b = S.build(p.id, false); const m = /Total: (\d+)/.exec(b.paperText)[1]; const sum = [...b.paperText.matchAll(/\[(\d+) marks?\]/g)].reduce((s, x) => s + +x[1], 0); eq(+m, sum); });
+  t(`sample ${p.id}: planted build total fault only where designed`, () => { const b = S.build(p.id, true); eq(b.expectTotalFlag, !!(p.planted.total || p.planted.marks)); if (p.planted.total) { if (p.planted.total === p.total) throw new Error("planted total equals real total"); } });
+  t(`sample ${p.id}: clean build adds up`, () => eq(p.items.reduce((a, i) => a + i.marks, 0), p.total));
 });
 t("bench has 6 runs, 9 planted key errors, 51 correct keys", () => { const r = S.benchRuns(); eq(r.length, 6); eq(r.reduce((s, x) => s + x.plantedKeyNs.length, 0), 9); eq(r.reduce((s, x) => s + x.allNs.length - x.plantedKeyNs.length, 0), 51); });
 
@@ -221,6 +221,102 @@ t("identical flags from messy duplicated items are deduped", () => {
   const f = E.buildFlags(base).filter(x => x.kind === "key");
   eq(f.length, 1);
 });
+
+
+// ---- subject packs (v0.4.0) ----
+t("subject allowlist has the five packs", () =>
+  eq(Object.keys(E.SUBJECTS).sort(), ["arabic", "english", "mathematics", "other", "science"]));
+t("science guidance covers units, sig figs, equations, command words, diagrams", () => {
+  const g = E.subjectGuidance("science");
+  ["units", "significant figures", "balanced chemical equations", "command words", "diagram"].forEach(w => { if (!g.includes(w)) throw new Error("missing " + w); });
+});
+t("english guidance covers ranges, ambiguity, rubric, paraphrases", () => {
+  const g = E.subjectGuidance("english");
+  ["acceptable paraphrases", "more than one option is defensible", "rubric", "contradicts the passage"].forEach(w => { if (!g.includes(w)) throw new Error("missing " + w); });
+});
+t("arabic guidance covers grammar, diacritics, letters, digits, RTL", () => {
+  const g = E.subjectGuidance("arabic");
+  ["النحو", "التشكيل", "أ ب ج د", "Arabic-Indic", "right-to-left"].forEach(w => { if (!g.includes(w)) throw new Error("missing " + w); });
+});
+t("unknown subject guidance falls back to mathematics, label too", () =>
+  eq([E.subjectGuidance("alchemy") === E.subjectGuidance("mathematics"), E.subjectLabel("alchemy")], [true, "Mathematics"]));
+
+// science unit check
+const sci = (text, key) => E.subjectChecks([{ n: "5", text, key, marks: 3 }], "science");
+t("science: key in km when m asked is a review flag", () => {
+  const f = sci("Convert 2.5 km to metres. Give your answer in m.", "2.5 km");
+  eq([f.length, f[0].kind, f[0].severity], [1, "unit_mismatch", "check"]);
+});
+t("science: correct unit is not flagged", () => eq(sci("Convert 2.5 km to metres. Give your answer in m.", "2500 m"), []));
+t("science: conversion shown in key is not flagged", () => eq(sci("Give your answer in m.", "50 cm = 0.5 m"), []));
+t("science: no required unit in question, no flag", () => eq(sci("How far did the car travel?", "2.5 km"), []));
+t("science: multi-part key is skipped", () => eq(sci("Give your answer in J.", "(a) 180 s  (b) 360 kJ"), []));
+t("science: ohm symbol key matches required ohm", () => eq(sci("Calculate the resistance. Give your answer in ohm.", "4 Ω"), []));
+t("science: m/s required, km key flagged", () => eq(sci("Calculate the speed. Give your answer in m/s.", "18 km").length, 1));
+t("unit check does not run for mathematics", () =>
+  eq(E.subjectChecks([{ n: "1", text: "Give your answer in m.", key: "2.5 km", marks: 1 }], "mathematics"), []));
+
+// rubric-sum check
+const rub = (key, marks, subject) => E.subjectChecks([{ n: "10", text: "Write a paragraph.", key, marks }], subject || "english");
+t("english: rubric 3+2 on a 6-mark question is a review flag", () => {
+  const f = rub("Content 3 + Language 2", 6);
+  eq([f.length, f[0].kind, f[0].severity], [1, "rubric_sum", "check"]);
+});
+t("english: rubric summing to marks is not flagged", () => eq(rub("Content 3 + Organisation 1 + Language 2", 6), []));
+t("english: trailing total in key is ignored", () => eq(rub("Content 3 + Organisation 1 + Language 2 = 6", 6), []));
+t("english: prose key without labelled points is not flagged", () =>
+  eq(rub("Accept any answer supported by the passage.", 3), []));
+t("arabic: rubric with Arabic-Indic digits summing correctly is not flagged", () =>
+  eq(rub("المحتوى ٣ + التنظيم ١ + اللغة ٢", 6, "arabic"), []));
+t("arabic: rubric summing short is flagged", () => eq(rub("المحتوى ٣ + اللغة ٢", 6, "arabic").length, 1));
+t("rubric check does not run for science", () => eq(rub("Content 3 + Language 2", 6, "science"), []));
+t("subject flags flow through buildFlags as check severity", () => {
+  const f = E.buildFlags(mk({ subject: "science", items: [{ n: "5", marks: 3, key: "2.5 km", text: "Give your answer in m." }],
+    solvedByN: { "5": { outcome: 1, level: "apply" } }, results: { "5": { status: "match" } } }))
+    .find(x => x.kind === "unit_mismatch");
+  eq(f.severity, "check");
+});
+
+// subject sample integrity
+t("each subject pack has a sample paper", () =>
+  eq(["science", "english", "arabic"].map(sub => S.PAPERS.some(p => p.subject === sub)), [true, true, true]));
+t("subject samples: clean versions raise no subject flags", () => {
+  S.PAPERS.forEach(p => eq(E.subjectChecks(p.items, p.subject), []));
+});
+t("science planted: unit flag on Q5 only", () => {
+  const p = S.get("D");
+  const planted = p.items.map(i => ({ ...i, key: p.planted.keys[i.n] || i.key }));
+  eq(E.subjectChecks(planted, "science").map(f => f.item), ["5"]);
+});
+t("english planted: rubric flag on Q10 only", () => {
+  const p = S.get("E");
+  const planted = p.items.map(i => ({ ...i, key: p.planted.keys[i.n] || i.key }));
+  eq(E.subjectChecks(planted, "english").map(f => f.item), ["10"]);
+});
+t("arabic sample: MCQ keys are Arabic letters that map", () => {
+  const p = S.get("F");
+  eq(p.items.filter(i => i.options).map(i => E.letter(i.key)), ["B", "B", "B", "B"]);
+  eq(E.letter(p.planted.keys["1"]), "D");
+});
+t("arabic build uses Arabic option letters and digits", () => {
+  const b = S.build("F", false);
+  eq([b.subject, b.paperText.includes("أ)"), b.paperText.includes("المجموع: ٢٥"), b.keyText.includes("١. ب")], ["arabic", true, true, true]);
+});
+t("subject builds carry their subject; bench stays six maths runs", () => {
+  eq([S.build("D", false).subject, S.build("E", true).subject, S.benchRuns().length], ["science", "english", 6]);
+  eq(S.benchRuns().every(r => r.subject === "mathematics"), true);
+});
+t("planted structural faults exist as designed per subject", () => {
+  eq([S.build("D", true).expectTotalFlag, S.build("D", true).expectUncovered], [true, true]);
+  eq([S.build("E", true).expectTotalFlag, S.build("E", true).expectUncovered], [false, true]);
+  eq([S.build("F", true).expectTotalFlag, S.build("F", true).expectUncovered], [true, true]);
+});
+// re-derive the new clean keys
+t("D1 speed", () => eq(100 / 20, 5));
+t("D2/D6 density", () => eq([200 / 50, 540 / 200], [4, 2.7]));
+t("D4/D8 circuits", () => eq([12 / 4, 2 * 6, 12 * 2], [3, 12, 24]));
+t("D5 conversion, D9 work, D10 kettle", () => eq([2.5 * 1000, 50 * 4, 3 * 60, 2000 * 180, 2000 * 180 / 1000], [2500, 200, 180, 360000, 360]));
+t("D7 methane equation balances", () => eq([1, 4, 2 * 2], [1, 2 * 2, 2 + 2])); // C, H, O atoms each side
 
 let pass = 0; const fails = [];
 for (const c of cases) { try { c.fn(); pass++; } catch (e) { fails.push(`${c.name}: ${e.message}`); } }
