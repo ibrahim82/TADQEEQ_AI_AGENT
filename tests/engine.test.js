@@ -137,6 +137,54 @@ t("calc decimals round cleanly", () => eq(E.calc("0.1+0.2"), 0.3));
 t("calc rejects code", () => { let threw = false; try { E.calc("alert(1)"); } catch (e) { threw = true; } eq(threw, true); });
 t("calc rejects division by zero", () => { let threw = false; try { E.calc("1/0"); } catch (e) { threw = true; } eq(threw, true); });
 
+
+// ---- duplicate questions ----
+t("exact duplicate questions found", () => eq(E.duplicateQuestions([
+  { n: "1", text: "Solve 3x - 7 = 11." }, { n: "2", text: "solve 3x-7=11" }, { n: "3", text: "Find the slope." }
+]).map(d => [d.a, d.b, d.kind]), [["1", "2", "exact"]]));
+t("near-duplicate with same numbers found", () => {
+  const d = E.duplicateQuestions([
+    { n: "1", text: "A rectangle has length 15 cm and width 8 cm. Find its area." },
+    { n: "2", text: "A rectangle has length 15 cm and width 8 cm. Calculate its area." }]);
+  eq(d.length, 1); eq(d[0].kind, "near");
+});
+t("similar questions with different numbers are not duplicates", () => eq(E.duplicateQuestions([
+  { n: "1", text: "Solve the equation 3x - 7 = 11 for x." },
+  { n: "2", text: "Solve the equation 4x - 7 = 11 for x." }]), []));
+t("different questions are not duplicates", () => eq(E.duplicateQuestions([
+  { n: "1", text: "Find the mean of 4, 8 and 12." },
+  { n: "2", text: "Find the median of 4, 8 and 12." }]).filter(d => d.kind === "exact"), []));
+t("duplicate becomes a flag, exact is must-fix", () => {
+  const f = E.buildFlags(mk({ duplicates: [{ a: "1", b: "2", kind: "exact", similarity: 1 }] }))
+    .find(x => x.kind === "duplicate_question");
+  eq(f.severity, "fix"); eq(f.id, "duplicate_question:1");
+});
+
+// ---- estimated time ----
+t("time check sums estimates", () => {
+  const r = E.timeCheck(items, { "1": { estimated_minutes: 2 }, "2": { estimated_minutes: 5 }, "3": { estimated_minutes: 13 } }, 30);
+  eq([r.estimated, r.tooLong, r.pctOfDuration], [20, false, 67]);
+});
+t("time check flags >10% over duration", () => {
+  const r = E.timeCheck(items, { "1": { estimated_minutes: 10 }, "2": { estimated_minutes: 10 }, "3": { estimated_minutes: 14 } }, 30);
+  eq([r.tooLong, r.overBy], [true, 4]);
+});
+t("time check with missing estimates never flags too long", () => {
+  const r = E.timeCheck(items, { "1": { estimated_minutes: 60 } }, 30);
+  eq([r.tooLong, r.missing], [false, ["2", "3"]]);
+});
+t("time check without duration is inert", () => eq(E.timeCheck(items, {}, null).tooLong, false));
+t("too-long paper becomes a check flag", () => {
+  const f = E.buildFlags(mk({ time: E.timeCheck([{ n: "1" }], { "1": { estimated_minutes: 50 } }, 40) }))
+    .find(x => x.kind === "time_over");
+  eq(f.severity, "check");
+});
+t("uncovered flag carries the outcome text for drafting", () => {
+  const f = E.buildFlags(mk({ coverage: { uncovered: [{ index: 2, text: "Sketch graphs" }], unmapped: [] } }))
+    .find(x => x.kind === "uncovered");
+  eq([f.outcome, f.outcomeIndex], ["Sketch graphs", 2]);
+});
+
 let pass = 0; const fails = [];
 for (const c of cases) { try { c.fn(); pass++; } catch (e) { fails.push(`${c.name}: ${e.message}`); } }
 console.log(`${pass}/${cases.length} passed`);

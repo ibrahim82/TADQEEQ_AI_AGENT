@@ -97,6 +97,55 @@
     return { marks: by, pct: pct, total: total };
   }
 
+  /* Duplicate-question detection. Exact = same normalized text (and options).
+     Near = very high token overlap AND the same numbers, so "Solve 3x-7=11"
+     vs "Solve 4x-7=11" (different questions) is never called a duplicate. */
+  function normalizeQuestionText(text) {
+    return String(text === null || text === undefined ? "" : text)
+      .toLowerCase().replace(/[\u064b-\u0652\u0640]/g, "")
+      .replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/\s+/g, " ");
+  }
+  function questionTokens(text) {
+    var t = normalizeQuestionText(text);
+    return t ? t.split(" ") : [];
+  }
+  function duplicateQuestions(items) {
+    var out = [], prepared = (items || []).map(function (it) {
+      var full = String(it.text || "") + " " + ((it.options || []).join(" "));
+      var toks = questionTokens(full);
+      return { n: it.n, norm: normalizeQuestionText(full), toks: toks,
+        set: new Set(toks), nums: toks.filter(function (t) { return /\d/.test(t); }).sort().join(",") };
+    });
+    for (var i = 0; i < prepared.length; i++) for (var j = i + 1; j < prepared.length; j++) {
+      var a = prepared[i], b = prepared[j];
+      if (!a.norm || !b.norm) continue;
+      if (a.norm === b.norm) { out.push({ a: a.n, b: b.n, kind: "exact", similarity: 1 }); continue; }
+      if (a.nums !== b.nums) continue;
+      var inter = 0; a.set.forEach(function (t) { if (b.set.has(t)) inter++; });
+      var union = a.set.size + b.set.size - inter;
+      var sim = union ? inter / union : 0;
+      if (sim >= 0.8 && Math.min(a.set.size, b.set.size) >= 4)
+        out.push({ a: a.n, b: b.n, kind: "near", similarity: Math.round(sim * 100) / 100 });
+    }
+    return out;
+  }
+
+  /* Estimated completion time vs the printed exam duration (minutes).
+     solvedByN[n].estimated_minutes comes from the solving step. */
+  function timeCheck(items, solvedByN, durationMinutes) {
+    var duration = num(durationMinutes), total = 0, missing = [];
+    (items || []).forEach(function (it) {
+      var m = num(((solvedByN || {})[it.n] || {}).estimated_minutes);
+      if (m === null || m < 0) missing.push(it.n); else total += m;
+    });
+    total = Math.round(total * 10) / 10;
+    var known = duration !== null && duration > 0;
+    return { duration: known ? duration : null, estimated: total, missing: missing,
+      overBy: known ? Math.round((total - duration) * 10) / 10 : null,
+      pctOfDuration: known ? Math.round(total / duration * 100) : null,
+      tooLong: !!(known && missing.length === 0 && total > duration * 1.1) };
+  }
+
   /* results: { n: {status, agentAnswer, working, reason} }
      status: match | key_error | unresolved | unverified | no_key */
   function buildFlags(input) {
@@ -121,12 +170,27 @@
 
     if (input.numbering.duplicates.length) add({ kind: "numbering", severity: "fix", ref: "dup", title: "Question numbers repeat", detail: "Repeated number(s): " + input.numbering.duplicates.join(", ") + ".", working: "", fix: "Renumber the questions." });
 
-    input.coverage.uncovered.forEach(function (o) { add({ kind: "uncovered", severity: "check", ref: "o" + o.index, title: "Outcome " + o.index + " is not assessed", detail: "No question tests: " + o.text, working: "", fix: "Add a question for this outcome, or remove it from the list for this paper." }); });
+    input.coverage.uncovered.forEach(function (o) { add({ kind: "uncovered", severity: "check", ref: "o" + o.index, outcome: o.text, outcomeIndex: o.index, title: "Outcome " + o.index + " is not assessed", detail: "No question tests: " + o.text, working: "", fix: "Add a question for this outcome, or remove it from the list for this paper." }); });
     if (input.coverage.unmapped.length) add({ kind: "unmapped", severity: "check", ref: "unmapped", title: "Questions outside the listed outcomes", detail: "Question(s) " + input.coverage.unmapped.join(", ") + " do not match any listed outcome.", working: "", fix: "Confirm these questions were taught, or replace them." });
 
     var lv = input.levels;
     if (lv.total > 0 && lv.pct.recall > 70) add({ kind: "level_recall", severity: "note", ref: "recall", title: "Mostly recall", detail: lv.pct.recall + "% of the marks only ask students to recall or carry out one routine step.", working: "", fix: "Replace one or two recall questions with questions that need reasoning." });
     if (lv.total > 0 && lv.pct.reason === 0) add({ kind: "level_noreason", severity: "note", ref: "noreason", title: "No reasoning questions", detail: "No marks go to questions that need students to reason, explain or solve an unfamiliar problem.", working: "", fix: "Add at least one reasoning question." });
+
+    (input.duplicates || []).forEach(function (d) {
+      add({ kind: "duplicate_question", severity: d.kind === "exact" ? "fix" : "check",
+        item: d.a, ref: d.a + "-" + d.b,
+        title: "Questions " + d.a + " and " + d.b + (d.kind === "exact" ? " are identical" : " look like duplicates"),
+        detail: d.kind === "exact" ? "The two questions (including options) have exactly the same text."
+          : "The two questions are " + Math.round((d.similarity || 0) * 100) + "% alike and use the same numbers.",
+        working: "", fix: "Replace one of questions " + d.a + " and " + d.b + " with a question on another outcome, or confirm the repetition is deliberate." });
+    });
+
+    var tm = input.time;
+    if (tm && tm.tooLong) add({ kind: "time_over", severity: "check", ref: "duration",
+      title: "Paper may be too long for the time allowed",
+      detail: "Estimated completion time is about " + tm.estimated + " minutes, but the exam duration is " + tm.duration + " minutes (" + tm.pctOfDuration + "% of the time allowed). Estimates assume a typical student working steadily.",
+      working: "", fix: "Shorten the paper, reduce marks on the longest questions, or extend the duration." });
 
     var order = { fix: 0, check: 1, note: 2 };
     flags.sort(function (a, b) { return order[a.severity] - order[b.severity]; });
@@ -178,5 +242,5 @@ function calc(expr) {
   return Math.round(out * 1e10) / 1e10;
 }
 
-  return { calc: calc, num: num, parseSingleNumber: parseSingleNumber, letter: letter, quickCompare: quickCompare, marksCheck: marksCheck, numbering: numbering, coverage: coverage, levels: levels, buildFlags: buildFlags, signoffState: signoffState, scoreRun: scoreRun };
+  return { calc: calc, num: num, parseSingleNumber: parseSingleNumber, letter: letter, quickCompare: quickCompare, marksCheck: marksCheck, numbering: numbering, coverage: coverage, levels: levels, duplicateQuestions: duplicateQuestions, normalizeQuestionText: normalizeQuestionText, timeCheck: timeCheck, buildFlags: buildFlags, signoffState: signoffState, scoreRun: scoreRun };
 });
