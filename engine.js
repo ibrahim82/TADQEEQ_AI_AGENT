@@ -173,14 +173,14 @@
       helper: "Units and conversions, significant figures, balanced equations, and command words matched to marks.",
       guidance: "Subject: Science. Check units and unit conversions (the key must use the unit the question asks for, or show the conversion), significant figures and sensible rounding, balanced chemical equations (atoms and charge on both sides), and command words against marks (state = recall a fact, describe = say what happens, explain = give reasons; a 1-mark 'explain' or a 4-mark 'state' is a wording concern). If a question depends on a diagram, graph or table that is not in the text, say it cannot be solved rather than guessing: diagram-dependent questions are reported as not checked." },
     english: { label: "English",
-      helper: "Comprehension answer ranges, ambiguous options, grammar keys, and writing-rubric marks.",
-      guidance: "Subject: English. For comprehension, judge against the passage: accept any answer the passage supports, including acceptable paraphrases and a range of valid wordings; only disagree when the key contradicts the passage or asserts something it does not say. For multiple choice, check whether more than one option is defensible from the text or grammar. Check grammar keys for tense, agreement and punctuation correctness. For writing tasks, check the rubric/mark-per-point alignment: rubric points should sum to the question marks and reward what the task asks for. Do not flag acceptable paraphrases, alternative valid interpretations supported by the text, or a correct-but-less-complete key." },
+      helper: "Comprehension answer ranges, ambiguous options, grammar keys, and writing-section checks (length, genre/audience, rubric criteria).",
+      guidance: "Subject: English. For comprehension, judge against the passage: accept any answer the passage supports, including acceptable paraphrases and a range of valid wordings; only disagree when the key contradicts the passage or asserts something it does not say. For multiple choice, check whether more than one option is defensible from the text or grammar. Check grammar keys for tense, agreement and punctuation correctness. For writing tasks, check the rubric/mark-per-point alignment: rubric points should sum to the question marks and reward what the task asks for. Also judge the writing prompt itself: is the genre, purpose and audience clear, is there length guidance (words, lines or paragraphs) that fits the marks and the time available, does the rubric name criteria with level descriptors a teacher can mark against, and does the topic avoid cultural or background assumptions some students may not share? Never grade imaginary student work: there is no student answer to mark, only a prompt and rubric to check, and a range of acceptable responses should be allowed for. Do not flag acceptable paraphrases, alternative valid interpretations supported by the text, or a correct-but-less-complete key." },
     arabic: { label: "Arabic",
-      helper: "Arabic grammar and diacritics in the key, أ ب ج د options, Arabic-Indic digits, and reading answer ranges.",
-      guidance: "Subject: Arabic. Preserve Arabic text, answers and numerals exactly as printed, including Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩) and right-to-left order. Multiple-choice options are labelled أ ب ج د هـ و ز ح for A B C D E F G H; copy key letters exactly and never transliterate them in extraction. Check Arabic grammar (النحو) and diacritics (التشكيل) in the key: case endings, agreement, and verb forms must be correct for the sentence as written. For reading comprehension, accept any answer the text supports, including acceptable paraphrases; only disagree when the key contradicts the text. For writing tasks, check rubric points sum to the question marks. Answers stay in Arabic." },
+      helper: "Arabic grammar and diacritics in the key, أ ب ج د options, Arabic-Indic digits, reading ranges, and writing-section checks.",
+      guidance: "Subject: Arabic. Preserve Arabic text, answers and numerals exactly as printed, including Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩) and right-to-left order. Multiple-choice options are labelled أ ب ج د هـ و ز ح for A B C D E F G H; copy key letters exactly and never transliterate them in extraction. Check Arabic grammar (النحو) and diacritics (التشكيل) in the key: case endings, agreement, and verb forms must be correct for the sentence as written. For reading comprehension, accept any answer the text supports, including acceptable paraphrases; only disagree when the key contradicts the text. For writing tasks (الكتابة/التعبير), check rubric points sum to the question marks, and judge the prompt itself: is the genre, purpose and audience clear (for example إقناع, وصف, قصة, رسالة, مقال), is there length guidance (كلمات, أسطر or فقرات) that fits the marks and time, does the rubric name criteria with level descriptors (مستويات) a teacher can mark against, and does the topic avoid cultural assumptions some students may not share? Never grade imaginary student work: only the prompt and rubric are being checked, and a range of acceptable responses should be allowed for. Answers stay in Arabic." },
     other: { label: "Other",
-      helper: "The standard checks: blind solving, key comparison, marks, coverage and timing.",
-      guidance: "Subject: Other. Apply the standard checks: solve blind, compare with the key, and accept equivalent forms and correct-but-less-complete answers." }
+      helper: "The standard checks, plus writing-section checks for extended-writing tasks.",
+      guidance: "Subject: Other. Apply the standard checks: solve blind, compare with the key, and accept equivalent forms and correct-but-less-complete answers. For extended-writing tasks, also check the prompt and rubric: clear genre, purpose and audience, length guidance that fits the marks and time, rubric criteria with level descriptors, and no cultural assumptions some students may not share. Never grade imaginary student work." }
   };
   function subjectGuidance(subject) {
     var s = SUBJECTS[subject] || SUBJECTS.mathematics;
@@ -256,10 +256,10 @@
      Only fires when the key lists at least two labelled point values
      ("Content 3 + Language 2", "المحتوى ٣ + اللغة ٢") whose sum is not the
      question's marks. A trailing "= 6" total is ignored. */
-  function rubricSum(key) {
-    if (key === null || key === undefined) return null;
+  function rubricTerms(key) {
+    if (key === null || key === undefined) return [];
     var t = latinDigits(String(key)).replace(/=\s*\d+(?:\.\d+)?\s*$/, "");
-    if (!/\+/.test(t) && !/[,،;]/.test(t)) return null;
+    if (!/\+/.test(t) && !/[,،;]/.test(t)) return [];
     var terms = [], re = /([\p{L}][\p{L} ]{1,30}?)\s*[:：]?\s*(\d+(?:\.\d+)?)\s*(?:marks?|درجات|درجة|نقاط|نقطة)?(?=\s*(?:\+|[,،;]|$))/gu, m;
     while ((m = re.exec(t))) {
       var label = m[1].trim().replace(/^(?:and|و)\s+/i, "");
@@ -267,8 +267,100 @@
       if (/^(?:mark|marks|total|درجة|درجات)$/i.test(label)) continue;
       terms.push({ label: label, points: parseFloat(m[2]) });
     }
+    return terms;
+  }
+  function rubricSum(key) {
+    var terms = rubricTerms(key);
     if (terms.length < 2) return null;
     return { terms: terms, sum: terms.reduce(function (s, x) { return s + x.points; }, 0) };
+  }
+
+  /* --- Writing-section checks (English, Arabic, Other) ---
+     A writing task worth real marks should tell students how much to write,
+     what kind of text for whom, and give the teacher rubric criteria or
+     level descriptors to mark against. Deterministic and explicit-parse
+     only: small sentence tasks (marks < 4, e.g. Arabic "ضع كلمة في جملة")
+     never trigger, reading questions about a story are not writing tasks,
+     and all missing elements combine into ONE review flag per question.
+     The agent never grades student writing; the teacher decides. */
+  function normalizeAr(s) {
+    return latinDigits(String(s === null || s === undefined ? "" : s))
+      .replace(/[\u064b-\u0652\u0640]/g, "")
+      .replace(/[إأآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+  }
+  var EN_NUMWORDS = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred";
+  var AR_NUMWORDS = "واحد|واحده|اثنين|اثنان|اثنتين|ثلاث|ثلاثه|اربع|اربعه|خمس|خمسه|ست|سته|سبع|سبعه|ثمان|ثمانيه|تسع|تسعه|عشر|عشره|عشرين|ثلاثين|اربعين|خمسين|ستين|سبعين|ثمانين|تسعين|مئه|مائه|مئة|مائة";
+  function isWritingTask(item) {
+    var marks = num(item && item.marks);
+    if (marks === null || marks < 4) return false;
+    var en = String((item && item.text) || "").toLowerCase();
+    var ar = normalizeAr((item && item.text) || "");
+    var enVerb = /\b(writ(?:e|es|ing|ten)|compose|composition)\b/.test(en);
+    var enGenre = /\b(essay|paragraph|letter|story|article|speech|report|review|diary|blog)\b/.test(en);
+    var arVerb = /(اكتب|كتابه|تعبير)/.test(ar);
+    var arGenre = /(فقره|موضوع|رساله|قصه|مقال)/.test(ar);
+    if (!(enVerb || enGenre || arVerb || arGenre)) return false;
+    // "Read the story/passage..." with no writing verb is a reading task.
+    if (!enVerb && !arVerb && (/\bread\b/.test(en) || /اقرا/.test(ar))) return false;
+    return true;
+  }
+  function hasLengthGuidance(text) {
+    var en = latinDigits(String(text || "")).toLowerCase();
+    var enUnit = "(?:words?|lines?|paragraphs?|sentences?|pages?)";
+    if (new RegExp("\\d+\\s*(?:[-–—]|\\bto\\b)\\s*\\d+\\s*" + enUnit + "\\b").test(en)) return true;
+    if (new RegExp("\\b\\d+\\s*" + enUnit + "\\b").test(en)) return true;
+    if (new RegExp("\\b(?:" + EN_NUMWORDS + ")(?:\\s+hundred)?\\s+" + enUnit + "\\b").test(en)) return true;
+    if (/\bword (?:limit|count)\b/.test(en)) return true;
+    var ar = normalizeAr(text || "");
+    var arUnit = "(?:كلمه|كلمات|اسطر|سطور|سطر|فقره|فقرات|جمله|جمل|صفحه|صفحات)";
+    if (new RegExp("\\d+\\s*(?:[-–—]|الي)\\s*\\d+\\s*" + arUnit).test(ar)) return true;
+    if (new RegExp("\\d+\\s*" + arUnit).test(ar)) return true;
+    if (new RegExp("(?:" + AR_NUMWORDS + ")\\s+" + arUnit).test(ar)) return true;
+    if (new RegExp(arUnit + "\\s+(?:واحده|واحد)").test(ar)) return true; // فقرة واحدة
+    return false;
+  }
+  function hasGenreCue(text) {
+    var en = String(text || "").toLowerCase();
+    if (/\b(persuad\w*|describ\w*|narrat\w*|story|letter|article|report|review|speech|audience|reader|purpose|magazine|newspaper|blog|website)\b/.test(en)) return true;
+    var ar = normalizeAr(text || "");
+    return /(اقنع|اقناع|صف|وصف|قصه|رساله|مقال|تقرير|خطاب|قارئ|غرض|سرد|حوار)/.test(ar);
+  }
+  var RUBRIC_CRITERIA_EN = ["content", "organisation", "organization", "language", "vocabulary", "grammar", "spelling", "punctuation", "structure", "ideas", "style", "accuracy", "fluency", "presentation", "coherence", "register"];
+  var RUBRIC_CRITERIA_AR = ["المحتوى", "التنظيم", "اللغة", "الأفكار", "الأسلوب", "النحو", "الإملاء", "الترقيم", "المفردات", "الترابط", "المضمون", "العرض"];
+  function rubricCriteriaCount(key) {
+    var labelled = rubricTerms(key).length;
+    var en = String(key || "").toLowerCase(), ar = normalizeAr(key || ""), named = 0;
+    RUBRIC_CRITERIA_EN.forEach(function (c) { if (new RegExp("\\b" + c + "\\b").test(en)) named++; });
+    RUBRIC_CRITERIA_AR.forEach(function (c) { if (ar.indexOf(normalizeAr(c)) !== -1) named++; });
+    return Math.max(labelled, named);
+  }
+  function hasLevelDescriptors(key) {
+    var en = String(key || "").toLowerCase();
+    if (/\b(band|level|descriptor|excellent|good|satisfactory|limited|weak)\b/.test(en)) return true;
+    return /(مستوي|ممتاز|جيد|ضعيف|مقبول|متوسط)/.test(normalizeAr(key || ""));
+  }
+  function writingChecks(items, subject) {
+    if (["english", "arabic", "other"].indexOf(subject) === -1) return [];
+    var out = [];
+    (items || []).forEach(function (it) {
+      if (!isWritingTask(it)) return;
+      var marks = num(it.marks), missing = [];
+      var noLength = !hasLengthGuidance(it.text);
+      if (noLength) missing.push("no length guidance (words, lines or paragraphs)");
+      if (!hasGenreCue(it.text)) missing.push("no genre, purpose or audience cue");
+      if (rubricCriteriaCount(it.key) < 2 && !hasLevelDescriptors(it.key))
+        missing.push("the writing rubric has no criteria or level descriptors for the teacher to mark against");
+      if (!missing.length) return;
+      var detail = "This " + marks + "-mark writing task has " + missing.join("; ") + ".";
+      if (noLength && marks >= 10)
+        detail += " At " + marks + " marks this is a long task, so students especially need a length guide to judge time against marks.";
+      detail += " Teacher: decide whether to add guidance before the exam.";
+      out.push({ kind: "writing_prompt", severity: "check", item: it.n,
+        title: "Question " + it.n + ": writing task needs clearer guidance",
+        detail: detail, working: "",
+        fix: "Add the missing guidance to question " + it.n + " (length, genre/audience, rubric criteria or levels), or confirm the openness is deliberate. Teacher: decide whether to add guidance before the exam." });
+    });
+    return out;
   }
 
   /* Subject-specific deterministic checks. Returns flag objects in the same
@@ -294,7 +386,7 @@
             working: "", fix: "Adjust the rubric points for question " + it.n + " so they add up to " + marks + ", or change the question marks." });
       }
     });
-    return out;
+    return out.concat(writingChecks(items, subject));
   }
 
   /* results: { n: {status, agentAnswer, working, reason} }
@@ -406,5 +498,5 @@ function calc(expr) {
   return Math.round(out * 1e10) / 1e10;
 }
 
-  return { SUBJECTS: SUBJECTS, subjectGuidance: subjectGuidance, subjectLabel: subjectLabel, requiredUnit: requiredUnit, keyUnit: keyUnit, rubricSum: rubricSum, subjectChecks: subjectChecks, calc: calc, num: num, parseSingleNumber: parseSingleNumber, letter: letter, quickCompare: quickCompare, marksCheck: marksCheck, numbering: numbering, coverage: coverage, levels: levels, duplicateQuestions: duplicateQuestions, normalizeQuestionText: normalizeQuestionText, timeCheck: timeCheck, buildFlags: buildFlags, signoffState: signoffState, scoreRun: scoreRun };
+  return { SUBJECTS: SUBJECTS, subjectGuidance: subjectGuidance, subjectLabel: subjectLabel, requiredUnit: requiredUnit, keyUnit: keyUnit, rubricSum: rubricSum, rubricTerms: rubricTerms, isWritingTask: isWritingTask, hasLengthGuidance: hasLengthGuidance, hasGenreCue: hasGenreCue, writingChecks: writingChecks, subjectChecks: subjectChecks, calc: calc, num: num, parseSingleNumber: parseSingleNumber, letter: letter, quickCompare: quickCompare, marksCheck: marksCheck, numbering: numbering, coverage: coverage, levels: levels, duplicateQuestions: duplicateQuestions, normalizeQuestionText: normalizeQuestionText, timeCheck: timeCheck, buildFlags: buildFlags, signoffState: signoffState, scoreRun: scoreRun };
 });

@@ -257,7 +257,8 @@ t("unit check does not run for mathematics", () =>
   eq(E.subjectChecks([{ n: "1", text: "Give your answer in m.", key: "2.5 km", marks: 1 }], "mathematics"), []));
 
 // rubric-sum check
-const rub = (key, marks, subject) => E.subjectChecks([{ n: "10", text: "Write a paragraph.", key, marks }], subject || "english");
+const rub = (key, marks, subject) => E.subjectChecks([{ n: "10", text: "Write one paragraph of 120-150 words persuading students to join a clean-up day.", key, marks }], subject || "english")
+  .filter(f => f.kind === "rubric_sum");
 t("english: rubric 3+2 on a 6-mark question is a review flag", () => {
   const f = rub("Content 3 + Language 2", 6);
   eq([f.length, f[0].kind, f[0].severity], [1, "rubric_sum", "check"]);
@@ -317,6 +318,106 @@ t("D2/D6 density", () => eq([200 / 50, 540 / 200], [4, 2.7]));
 t("D4/D8 circuits", () => eq([12 / 4, 2 * 6, 12 * 2], [3, 12, 24]));
 t("D5 conversion, D9 work, D10 kettle", () => eq([2.5 * 1000, 50 * 4, 3 * 60, 2000 * 180, 2000 * 180 / 1000], [2500, 200, 180, 360000, 360]));
 t("D7 methane equation balances", () => eq([1, 4, 2 * 2], [1, 2 * 2, 2 + 2])); // C, H, O atoms each side
+
+// ---- writing-section checks (v0.4.1) ----
+const wr = (text, key, marks, subject) =>
+  E.writingChecks([{ n: "10", text, key, marks: marks === undefined ? 6 : marks }], subject || "english");
+t("writing: exemplary English prompt raises no flag", () =>
+  eq(wr("Write one paragraph of 120-150 words persuading students to join a clean-up day.", "Content 3 + Organisation 1 + Language 2"), []));
+t("writing: 'one paragraph' alone counts as length guidance", () =>
+  eq(E.hasLengthGuidance("Write one paragraph persuading students."), true));
+t("writing: missing length only", () => {
+  const f = wr("Write a letter persuading the principal to open the library at lunch.", "Content 3 + Language 3");
+  eq([f.length, f[0].kind, f[0].severity, f[0].detail.includes("no length guidance"), f[0].detail.includes("no genre")],
+    [1, "writing_prompt", "check", true, false]);
+});
+t("writing: missing genre/purpose/audience only", () => {
+  const f = wr("Write 150 words about your school.", "Content 3 + Language 3");
+  eq([f.length, f[0].detail.includes("no genre, purpose or audience"), f[0].detail.includes("no length")], [1, true, false]);
+});
+t("writing: thin rubric with no criteria or levels", () => {
+  const f = wr("Write a story of 200 words for the school magazine.", "Award marks for a good answer.");
+  // 'good' is a level descriptor, so use a key with neither criteria nor levels:
+  const g = wr("Write a story of 200 words for the school magazine.", "Mark holistically.");
+  eq([f.length, g.length, g[0].detail.includes("no criteria or level descriptors")], [0, 1, true]);
+});
+t("writing: level descriptors alone satisfy the rubric check", () =>
+  eq(wr("Write a story of 200 words for the school magazine.", "Band 3: excellent control. Band 2: limited control."), []));
+t("writing: named criteria without points satisfy the rubric check", () =>
+  eq(wr("Write a review of 150 words for readers of the school blog.", "Mark for content, organisation and language."), []));
+t("writing: all missing elements combine into one flag with teacher framing", () => {
+  const f = wr("Write about a school clean-up day.", "Mark holistically.");
+  eq(f.length, 1);
+  eq(["no length guidance", "no genre, purpose or audience", "no criteria or level descriptors"]
+    .every(s => f[0].detail.includes(s)), true);
+  eq(f[0].detail.endsWith("Teacher: decide whether to add guidance before the exam."), true);
+  eq(f[0].severity, "check");
+});
+t("writing: 10+ marks without length gets stronger time-vs-marks wording, still one flag", () => {
+  const f = wr("Write an essay persuading readers to recycle.", "Content 6 + Language 6", 12);
+  eq([f.length, f[0].detail.includes("long task"), f[0].detail.includes("time against marks")], [1, true, true]);
+});
+t("writing: small sentence task never triggers (marks < 4)", () =>
+  eq(wr("Write a sentence using the word 'library'.", "Any correct sentence.", 3), []));
+t("writing: Arabic small sentence task never triggers", () =>
+  eq(E.isWritingTask(S.get("F").items[7]), false));
+t("writing: reading question about a story is not a writing task", () =>
+  eq(wr("Read the story and explain how the writer creates tension.", "Accept supported points.", 6), []));
+t("writing: does not run for mathematics or science", () => {
+  const item = [{ n: "1", text: "Write about triangles.", key: "Anything.", marks: 6 }];
+  eq([E.writingChecks(item, "mathematics"), E.writingChecks(item, "science")], [[], []]);
+});
+t("writing: runs for Other (humanities-style task)", () =>
+  eq(wr("Write about the causes of the war.", "Mark holistically.", 10, "other").length, 1));
+t("writing: exemplary Arabic prompt raises no flag", () =>
+  eq(wr("اكتب فقرة من خمسة أسطر لإقناع زملائك بأهمية القراءة.", "المحتوى ٣ + التنظيم ١ + اللغة ٢", 6, "arabic"), []));
+t("writing: Arabic length in Arabic-Indic digits counts", () =>
+  eq(E.hasLengthGuidance("اكتب مقالًا في ١٥٠ كلمة لإقناع القارئ."), true));
+t("writing: vague Arabic prompt flags length and genre together", () => {
+  const f = wr("اكتب عن القراءة.", "المحتوى ٣ + التنظيم ١ + اللغة ٢", 6, "arabic");
+  eq([f.length, f[0].detail.includes("no length guidance"), f[0].detail.includes("no genre")], [1, true, true]);
+});
+t("writing: Arabic thin rubric flagged", () => {
+  const f = wr("اكتب قصة من خمسة أسطر لزملائك.", "تُمنح الدرجات على الإجابة.", 6, "arabic");
+  eq([f.length, f[0].detail.includes("no criteria or level descriptors")], [1, true]);
+});
+t("writing: clean subject samples raise zero writing flags", () => {
+  S.PAPERS.forEach(p => eq(E.writingChecks(p.items, p.subject), []));
+});
+t("writing: planted English gains writing flag plus rubric-sum flag on Q10", () => {
+  const p = S.get("E");
+  const planted = p.items.map(i => ({ ...i, key: p.planted.keys[i.n] || i.key, text: (p.planted.texts || {})[i.n] || i.text }));
+  eq(E.subjectChecks(planted, "english").map(f => f.kind + ":" + f.item), ["rubric_sum:10", "writing_prompt:10"]);
+});
+t("writing: planted Arabic gains writing flag on Q10, rubric stays correct", () => {
+  const p = S.get("F");
+  const planted = p.items.map(i => ({ ...i, key: p.planted.keys[i.n] || i.key, text: (p.planted.texts || {})[i.n] || i.text }));
+  eq(E.subjectChecks(planted, "arabic").map(f => f.kind + ":" + f.item), ["writing_prompt:10"]);
+});
+t("writing: planted builds show the vague prompts, clean builds the exemplary ones", () => {
+  eq(S.build("E", true).paperText.includes("Write about a school clean-up day."), true);
+  eq(S.build("E", false).paperText.includes("120-150 words persuading students"), true);
+  eq(S.build("F", true).paperText.includes("اكتب عن القراءة."), true);
+  eq(S.build("F", false).paperText.includes("لإقناع زملائك"), true);
+  eq([S.build("E", true).plantedTextNs, S.build("F", true).plantedTextNs], [["10"], ["10"]]);
+});
+t("writing: totals stay 25 and bench stays six maths runs", () => {
+  eq([S.get("E").total, S.get("F").total, S.benchRuns().length], [25, 25, 6]);
+});
+t("writing guidance: english and arabic prompts cover prompt clarity, never grading student work", () => {
+  ["english", "arabic"].forEach(sub => {
+    const g = E.subjectGuidance(sub);
+    ["genre", "audience", "length guidance", "level descriptors", "cultural", "Never grade imaginary student work"]
+      .forEach(w => { if (!g.includes(w)) throw new Error(sub + " guidance missing " + w); });
+  });
+});
+t("writing flag flows through buildFlags as check severity", () => {
+  const f = E.buildFlags(mk({ subject: "english",
+    items: [{ n: "10", marks: 6, key: "Mark holistically.", text: "Write about a clean-up day." }],
+    solvedByN: { "10": { outcome: 1, level: "reason" } }, results: { "10": { status: "match" } } }))
+    .find(x => x.kind === "writing_prompt");
+  eq(f.severity, "check");
+});
 
 let pass = 0; const fails = [];
 for (const c of cases) { try { c.fn(); pass++; } catch (e) { fails.push(`${c.name}: ${e.message}`); } }
