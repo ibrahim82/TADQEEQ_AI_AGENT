@@ -428,7 +428,7 @@ input[type="number"]{padding-inline-end:34px}
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4.5"/></svg> Nothing is stored on the server</span>
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg> Every change is teacher-approved</span>
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 13h5M10 17h5"/></svg> Maths, Science, English, Arabic</span>
-      <button class="bench-badge" id="bench-badge" type="button" title="See the test bench results (sample papers, 11 Dec 2026)" aria-label="Test bench: 9 of 9 planted errors caught, 0 false alarms. Open the test bench tab."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>9/9 planted errors caught · 0 false alarms</button>
+      <button class="bench-badge" id="bench-badge" type="button" title="See the test bench results (sample papers, 11 Dec 2026)" aria-label="Test benches: 9 of 9 maths planted errors and 15 of 15 subject faults caught. Open the test bench tab."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>9/9 maths · 15/15 subject faults caught</button>
     </div>
   </header>
 
@@ -587,11 +587,27 @@ input[type="number"]{padding-inline-end:34px}
   <section id="view-bench" class="stack" hidden>
     <div class="card">
       <h2>Test bench</h2>
-      <p class="hint">Runs the full agent on six sample papers: three correct, and the same three with deliberate mistakes planted (nine wrong answers in the key, three wrong totals, three outcomes with no question). It then counts what the agent caught, what it missed and what it flagged wrongly. The teacher confirmation step is skipped here so the run is unattended. These are sample papers written for testing, so the numbers describe the agent on short maths quizzes only. Subject-pack samples are checked individually from step 1 and are not part of this bench yet.</p>
+      <p class="hint">Runs the full agent on six sample papers: three correct, and the same three with deliberate mistakes planted (nine wrong answers in the key, three wrong totals, three outcomes with no question). It then counts what the agent caught, what it missed and what it flagged wrongly. The teacher confirmation step is skipped here so the run is unattended. These are sample papers written for testing, so the numbers describe the agent on short maths quizzes only. The subject-packs bench below is a separate seeded result from one live run; subject samples can also be checked individually from step 1.</p>
       <div class="row"><button class="btn" id="bench-go">Run the test bench</button><button class="btn ghost" id="bench-copy">Copy results</button><span class="hint" id="bench-msg"></span></div>
       <div class="tiles" id="bench-tiles"></div>
       <div class="scroll"><table id="bench-table"><thead><tr><th>Paper</th><th>Planted key errors</th><th>Caught</th><th>Flagged as unsure</th><th>Missed</th><th>False alarms</th><th>Totals and coverage</th><th>AI calls</th><th>Seconds</th></tr></thead><tbody></tbody></table></div>
       <p class="hint" id="bench-when"></p>
+    </div>
+    <div class="card" id="subject-bench">
+      <h2>Subject packs bench — 11 Dec 2026</h2>
+      <p class="hint">One live run on the six subject-pack sample papers (Science, English and Arabic, correct and planted-mistakes versions, written for testing). Small sample: treat as a first signal, not proof.</p>
+      <div class="tiles">
+        <div class="tile"><b>15/15</b><span>planted faults caught</span></div>
+        <div class="tile"><b>0</b><span>wrong keys on clean papers</span></div>
+        <div class="tile"><b>2/2</b><span>wrong totals caught</span></div>
+        <div class="tile"><b>3/3</b><span>uncovered outcomes caught</span></div>
+      </div>
+      <div class="scroll"><table><thead><tr><th>Subject</th><th>Planted faults</th><th>Caught</th><th>Clean paper</th><th>Seconds per paper</th></tr></thead><tbody>
+        <tr><td>Science</td><td>5</td><td>5/5</td><td>No wrong keys</td><td>30–53 s range across subjects</td></tr>
+        <tr><td>English</td><td>5</td><td>5/5</td><td>No wrong keys</td><td>30–53 s range across subjects</td></tr>
+        <tr><td>Arabic</td><td>5</td><td>5/5</td><td>No wrong keys</td><td>30–53 s range across subjects</td></tr>
+      </tbody></table></div>
+      <p class="hint">Deterministic unit, rubric-sum and writing-prompt flags all appeared as designed. Honest caveat: the clean papers raised 2 check-level false alarms — an English comprehension wording flag (our sample passage gave only one clear reason where the question asked for two; the sample has since been fixed) and an Arabic writing-rubric “could not confirm” (judge guidance has since been fixed so a rubric summing to the marks is confirmed as a valid key). Neither was a wrong-key flag.</p>
     </div>
   </section>
 
@@ -637,7 +653,7 @@ input[type="number"]{padding-inline-end:34px}
       <ul class="plain">
         <li>The agent can solve a question wrongly. A key is flagged as wrong only when two separate solutions agree against it, and the working is shown so a teacher can check.</li>
         <li>Questions that depend on a diagram or graph are marked "not checked" unless the text alone is enough.</li>
-        <li>Best tested on short mathematics quizzes in English; the seeded test bench is mathematics only. Science, English and Arabic subject packs have their own sample papers but no verified bench numbers yet, and long essay questions are less tested.</li>
+        <li>Best tested on short mathematics quizzes in English. The seeded maths bench and the subject-packs bench (15/15 planted faults, 11 Dec 2026) are small sample-paper runs, not real school papers; long essay questions are less tested.</li>
         <li>Language papers: acceptable-answer ranges are the AI judge's call — paraphrases supported by the text are accepted, and the teacher decides every flag.</li>
         <li>Papers of more than about 25 questions should be checked in two parts.</li>
         <li>Add the paper by pasting text, uploading a PDF, or adding photos of the pages.</li>
@@ -655,7 +671,7 @@ input[type="number"]{padding-inline-end:34px}
   </section>
 
   <footer class="site">
-    <span><b>Tadqeeq <span lang="ar" dir="rtl">تدقيق</span></b> <span class="gold-dot">·</span> v0.4.1 <span class="gold-dot">·</span> Papers are checked, never stored; no student data is needed.</span>
+    <span><b>Tadqeeq <span lang="ar" dir="rtl">تدقيق</span></b> <span class="gold-dot">·</span> v0.4.2 <span class="gold-dot">·</span> Papers are checked, never stored; no student data is needed.</span>
     <span>Built for the Create AI Agents Championship, Dubai — Best Business AI Agent</span>
   </footer>
 </div>
