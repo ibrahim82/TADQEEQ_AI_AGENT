@@ -185,6 +185,43 @@ t("uncovered flag carries the outcome text for drafting", () => {
   eq([f.outcome, f.outcomeIndex], ["Sketch graphs", 2]);
 });
 
+
+// ---- Arabic MCQ letters and numerals (v0.2.1 audit fix) ----
+t("Arabic option letter ج maps to C", () => eq(E.letter("ج"), "C"));
+t("Arabic option letter ب maps to B", () => eq(E.letter("ب"), "B"));
+t("Arabic option letters أ د هـ و ز ح map to A D E F G H", () =>
+  eq(["أ", "د", "هـ", "و", "ز", "ح"].map(x => E.letter(x)), ["A", "D", "E", "F", "G", "H"]));
+t("Arabic letter with bracket maps", () => eq(E.letter("(ج)"), "C"));
+t("Arabic key ج vs solver B is different, not ask", () =>
+  eq(E.quickCompare({ options: ["x", "y", "z"], key: "ج" }, { mcq_letter: "B" }), "different"));
+t("Arabic key ب vs solver B is same", () =>
+  eq(E.quickCompare({ options: ["x", "y", "z"], key: "ب" }, { mcq_letter: "B" }), "same"));
+t("Arabic-Indic number parses", () => eq(E.parseSingleNumber("٤٢"), 42));
+t("Arabic percent parses", () => eq(E.parseSingleNumber("٥٠٪"), 0.5));
+t("Arabic decimal parses", () => eq(E.parseSingleNumber("١٢٫٥"), 12.5));
+t("Arabic-Indic key number matches Latin answer", () =>
+  eq(E.quickCompare({ key: "٤٢" }, { answer: "42" }), "same"));
+
+// ---- duplicate flags (v0.2.1 audit fix) ----
+t("options flag suppresses duplicate wording flag for same item", () => {
+  const f = E.buildFlags(mk({ solvedByN: {
+    "1": { outcome: 1, level: "recall", ambiguity: "Two options look correct.", other_correct_options: ["A"] },
+    "2": { outcome: 1, level: "apply" } } }));
+  eq(f.filter(x => x.item === "1" && (x.kind === "wording" || x.kind === "options")).map(x => x.kind), ["options"]);
+});
+t("wording flag still raised when no options flag", () => {
+  const f = E.buildFlags(mk({ solvedByN: {
+    "1": { outcome: 1, level: "recall", ambiguity: "Missing information." },
+    "2": { outcome: 1, level: "apply" } } }));
+  eq(f.some(x => x.kind === "wording" && x.item === "1"), true);
+});
+t("identical flags from messy duplicated items are deduped", () => {
+  const base = mk({ results: { "1": { status: "key_error", agentAnswer: "A" }, "2": { status: "match" } } });
+  base.items = [base.items[0], base.items[0], base.items[1]];
+  const f = E.buildFlags(base).filter(x => x.kind === "key");
+  eq(f.length, 1);
+});
+
 let pass = 0; const fails = [];
 for (const c of cases) { try { c.fn(); pass++; } catch (e) { fails.push(`${c.name}: ${e.message}`); } }
 console.log(`${pass}/${cases.length} passed`);
