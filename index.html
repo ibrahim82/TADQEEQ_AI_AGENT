@@ -326,6 +326,72 @@ pre.report{border-radius:10px;padding:15px}
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
   .spinner{animation:none;border-top-color:currentColor;opacity:.65}
 }
+/* ===== v0.3.1 visual fixes ===== */
+html{scroll-padding-top:88px}
+section[id],.card[id]{scroll-margin-top:88px}
+#view-bench,#view-how{scroll-margin-top:16px}
+.step-progress{top:8px;padding:4px 8px;background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:blur(10px) saturate(1.25);backdrop-filter:blur(10px) saturate(1.25)}
+.step-progress .sp{padding:4px 7px;font-size:13px}
+.step-progress .sp .dot{width:22px;height:22px}
+.grid3>.field-label{display:grid;grid-template-rows:22px minmax(38px,auto) 1fr;align-content:start}
+.grid3 textarea{height:100%}
+.input-head{min-height:22px;align-items:center}
+@media (max-width:1180px){
+  .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid3>.field-label:nth-child(3){grid-column:1/-1}
+  .grid3>.field-label:nth-child(3) textarea{min-height:150px}
+}
+@media (max-width:760px){
+  .grid3{grid-template-columns:minmax(0,1fr)}
+  .grid3>.field-label:nth-child(3){grid-column:auto}
+  .grid3>.field-label:nth-child(3) textarea{min-height:190px}
+}
+.bench-badge{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(233,207,143,.75);background:linear-gradient(180deg,rgba(217,180,92,.28),rgba(185,138,46,.2));color:#ffe9ad;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.18);transition:background .15s ease,transform .15s ease}
+.bench-badge:hover{background:linear-gradient(180deg,rgba(217,180,92,.42),rgba(185,138,46,.3));transform:translateY(-1px)}
+.bench-badge:focus-visible{outline:2px solid #e9cf8f;outline-offset:2px}
+.bench-badge svg{color:#e9cf8f}
+select{appearance:none;-webkit-appearance:none;padding-inline-end:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234c5e6f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;background-size:16px}
+input[type="number"]{padding-inline-end:34px}
+.file-picker{position:relative;flex:0 1 280px}
+.file-picker .file-picker-btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid var(--teal);border-radius:9px;background:var(--card);color:var(--teal);font-weight:700;padding:9px 14px;text-align:center;transition:background .15s ease,box-shadow .15s ease}
+.file-picker:hover .file-picker-btn{background:var(--teal-soft)}
+.file-picker input[type="file"]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.file-picker:has(input:focus-visible) .file-picker-btn{outline:2px solid var(--teal);outline-offset:2px;box-shadow:0 0 0 3px var(--teal-soft)}
+.file-picker:has(input:disabled){opacity:.55}
+.file-picker:has(input:disabled) input{cursor:not-allowed}
+.log-idle{display:flex;flex-direction:column;gap:12px;padding:4px 2px 2px}
+.log-idle-art{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;background:var(--teal-soft);color:var(--teal);border:1px solid var(--line)}
+.log-idle-art svg{width:31px;height:31px}
+.log-idle h4{margin:0;font-size:15px}
+.log-idle p{color:var(--muted);font-size:13.5px}
+.log-idle ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.log-idle li{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;color:var(--muted)}
+.log-idle li svg{width:16px;height:16px;color:var(--teal);flex:none;margin-top:2px}
+#view-how .card{width:100%}
+#view-how .hint,#view-how ul.plain{max-width:84ch}
+@media (min-width:901px){
+  #view-how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  #view-how>.card:nth-child(1),#view-how>.card:nth-child(2){grid-column:1/-1}
+  #view-how[hidden]{display:none}
+}
+@media (max-height:760px) and (min-width:641px){
+  .hero{padding:17px 24px 13px}
+  .brand-mark{width:44px;height:44px;border-radius:11px}
+  .brand-mark svg{width:25px;height:25px}
+  .hero h1{font-size:30px}
+  .hero h1 .ar{font-size:22px}
+  .hero .promise{font-size:15px;margin-top:4px;line-height:1.38}
+  .value-strip{margin-top:10px}
+  .value-strip .value-card{padding:9px 11px;font-size:13px}
+  .value-card .vicon{width:30px;height:30px}
+  .trust-line{margin-top:10px;padding-top:9px}
+  .hero-cta .btn{min-height:40px;padding-block:8px}
+}
+@media (max-width:640px){
+  html{scroll-padding-top:72px}
+  section[id],.card[id]{scroll-margin-top:72px}
+  aside.log.collapsed .log-idle{display:none}
+}
 @media print{
   .hero,.step-progress,.tabs,aside.log,#s1,#s2,#s3,#ai-status,.value-strip,button,.tag,footer.site,.toast{display:none !important}
   .cols{grid-template-columns:minmax(0,1fr)}
@@ -362,7 +428,7 @@ pre.report{border-radius:10px;padding:15px}
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4.5"/></svg> Nothing is stored on the server</span>
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg> Every change is teacher-approved</span>
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 13h5M10 17h5"/></svg> Arabic and English papers</span>
-      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg> Test bench: 9/9 planted key errors caught, 0 false alarms (sample papers, 11 Dec 2026)</span>
+      <button class="bench-badge" id="bench-badge" type="button" title="See the test bench results (sample papers, 11 Dec 2026)" aria-label="Test bench: 9 of 9 planted errors caught, 0 false alarms. Open the test bench tab."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>9/9 planted errors caught · 0 false alarms</button>
     </div>
   </header>
 
@@ -415,10 +481,10 @@ pre.report{border-radius:10px;padding:15px}
             <span class="dz-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 16v3a1.5 1.5 0 001.5 1.5h13A1.5 1.5 0 0020 19v-3"/></svg></span>
             <div style="flex:1 1 240px">
               <div class="dz-title">Or drop the paper here — PDF or page photos</div>
-              <div class="dz-sub">Drag and drop files, or choose them below. The agent reads them; nothing is stored.</div>
+              <div class="dz-sub">Drag and drop files here, or choose them with the button. The agent reads every page.</div>
             </div>
-            <label class="field-label" for="in-images" style="flex:0 1 280px">Choose PDF / photos
-              <input type="file" id="in-images" accept="application/pdf,.pdf,image/*" multiple disabled>
+            <label class="field-label file-picker" for="in-images"><span class="file-picker-btn">Choose PDF / photos</span>
+              <input type="file" id="in-images" accept="application/pdf,.pdf,image/*" multiple disabled aria-label="Choose PDF or page photos">
             </label>
           </div>
           <div class="file-list" id="img-list" aria-live="polite"></div>
@@ -479,7 +545,17 @@ pre.report{border-radius:10px;padding:15px}
     <aside class="card log" id="log-card">
       <div class="log-head"><h3>Agent activity</h3><button class="btn ghost small log-toggle" id="log-toggle" type="button" aria-expanded="true">Hide</button></div>
       <p class="hint">Each step, decision and tool call, as it happens.</p>
-      <ol id="log"><li><time>ready</time>Waiting for a paper.</li></ol>
+      <div class="log-idle" id="log-idle">
+        <span class="log-idle-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M9.5 14.5l2 2 3.5-4"/></svg></span>
+        <div><h4>Waiting for a paper</h4><p>When you start a check, this panel becomes the agent’s live timeline.</p></div>
+        <ul>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Reads the paper and key, then waits for your confirmation</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Solves every question blind, with calculator calls shown</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Re-checks disagreements before flagging the key</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Records every teacher decision for the signed report</span></li>
+        </ul>
+      </div>
+      <ol id="log" hidden></ol>
     </aside>
   </section>
 
@@ -542,7 +618,7 @@ pre.report{border-radius:10px;padding:15px}
   </section>
 
   <footer class="site">
-    <span><b>Tadqeeq <span lang="ar" dir="rtl">تدقيق</span></b> <span class="gold-dot">·</span> v0.3.0 <span class="gold-dot">·</span> Papers are checked, never stored; no student data is needed.</span>
+    <span><b>Tadqeeq <span lang="ar" dir="rtl">تدقيق</span></b> <span class="gold-dot">·</span> v0.3.1 <span class="gold-dot">·</span> Papers are checked, never stored; no student data is needed.</span>
     <span>Built for the Create AI Agents Championship, Dubai — Best Business AI Agent</span>
   </footer>
 </div>
@@ -626,7 +702,7 @@ function wireStepProgress() {
   Array.prototype.forEach.call(document.querySelectorAll("#step-progress .sp"), function (b) {
     b.addEventListener("click", function () {
       var sec = $("s" + b.dataset.step);
-      if (sec && !sec.hidden) sec.scrollIntoView({ block: "start", behavior: "smooth" });
+      if (sec && !sec.hidden) scrollToEl(sec);
     });
   });
   if ("IntersectionObserver" in window) {
@@ -709,18 +785,36 @@ function wireDropzone() {
 
 
 /* ---------- tabs ---------- */
-Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function (b) {
-  b.addEventListener("click", function () {
-    Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function (x) { x.setAttribute("aria-selected", x === b ? "true" : "false"); });
-    ["check", "bench", "how"].forEach(function (v) { $("view-" + v).hidden = v !== b.dataset.tab; });
+function reducedMotion() {
+  return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+function scrollToEl(el) {
+  if (el) el.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" });
+}
+function activateTab(name, scroll) {
+  Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function (x) {
+    x.setAttribute("aria-selected", x.dataset.tab === name ? "true" : "false");
   });
+  ["check", "bench", "how"].forEach(function (v) { $("view-" + v).hidden = v !== name; });
+  $("step-progress").hidden = name !== "check";
+  if (scroll !== false) scrollToEl($("view-" + name));
+}
+Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function (b) {
+  b.addEventListener("click", function () { activateTab(b.dataset.tab); });
 });
+$("bench-badge").addEventListener("click", function () { activateTab("bench"); });
 
 /* ---------- log ---------- */
 var t0 = Date.now(), logCleared = false;
+function showLogIdle() {
+  logCleared = false;
+  clear($("log"));
+  $("log").hidden = true;
+  $("log-idle").hidden = false;
+}
 function log(kind, text) {
   var ol = $("log");
-  if (!logCleared) { clear(ol); logCleared = true; }
+  if (!logCleared) { clear(ol); logCleared = true; $("log-idle").hidden = true; ol.hidden = false; }
   var s = ((Date.now() - t0) / 1000).toFixed(1) + " s";
   ol.appendChild(h("li", { class: kind }, h("time", { text: s }), h("span", { class: "log-kind", text: kind }), h("span", { class: "log-text", text: text })));
   ol.scrollTop = ol.scrollHeight;
@@ -1022,16 +1116,27 @@ function resetResults() {
   $("sign").disabled = true;
   $("sign").textContent = "Approve and sign";
   $("read-problems") && clear($("read-problems"));
+  showLogIdle();
   updateStepProgress(1);
+}
+function resetTextareaScroll() {
+  ["in-paper", "in-key", "in-outcomes"].forEach(function (id) {
+    var el = $(id); el.scrollTop = 0; el.scrollLeft = 0;
+  });
+  /* Some browsers restore textarea scroll after layout; reset once more. */
+  requestAnimationFrame(function () {
+    ["in-paper", "in-key", "in-outcomes"].forEach(function (id) { $(id).scrollTop = 0; });
+  });
 }
 function loadSample(v) {
   resetResults();
   $("in-duration").value = "";
   selectedFiles = []; syncFileInput(); renderFileList();
-  if (!v) { $("in-paper").value = ""; $("in-key").value = ""; $("in-outcomes").value = ""; $("sample-pill").hidden = true; updateCounts(); return; }
+  if (!v) { $("in-paper").value = ""; $("in-key").value = ""; $("in-outcomes").value = ""; $("sample-pill").hidden = true; updateCounts(); resetTextareaScroll(); return; }
   var b = SM.build(v[0], v[1] === "1");
   $("in-paper").value = b.paperText; $("in-key").value = b.keyText; $("in-outcomes").value = b.outcomesText; $("sample-pill").hidden = false;
   updateCounts();
+  resetTextareaScroll();
 }
 $("sample-pick").addEventListener("change", function () { loadSample(this.value); });
 ["in-paper", "in-key", "in-outcomes"].forEach(function (id) {
@@ -1051,13 +1156,13 @@ wireStepProgress();
 wireDropzone();
 $("cta-demo").addEventListener("click", function () {
   $("sample-pick").value = "A1"; loadSample("A1");
-  $("s1").scrollIntoView({ block: "start", behavior: "smooth" });
+  scrollToEl($("s1"));
   toast("Demo loaded — 5 planted faults to catch");
   setTimeout(function () { $("go").focus({ preventScroll: true }); }, 450);
 });
 $("cta-own").addEventListener("click", function () {
   $("sample-pick").value = ""; loadSample("");
-  $("s1").scrollIntoView({ block: "start", behavior: "smooth" });
+  scrollToEl($("s1"));
   setTimeout(function () { $("in-paper").focus({ preventScroll: true }); }, 450);
 });
 $("log-toggle").addEventListener("click", function () {
@@ -1079,7 +1184,7 @@ $("go").addEventListener("click", async function () {
     var ex = await stageExtract(input);
     var dur = parseFloat($("in-duration").value);
     S = { ex: ex, decisions: {}, signed: null, started: t0, isSample: !$("sample-pill").hidden, duration: isFinite(dur) && dur > 0 ? dur : null };
-    renderRead(); $("s2").hidden = false; updateStepProgress(2); $("s2").scrollIntoView({ block: "start", behavior: "smooth" });
+    renderRead(); $("s2").hidden = false; updateStepProgress(2); scrollToEl($("s2"));
     log("human", "Waiting for the teacher to confirm what was read.");
     $("go-hint").textContent = "Read. Confirm below.";
   } catch (e) {
@@ -1114,7 +1219,7 @@ $("confirm").addEventListener("click", async function () {
   var st = $("stated-total").value; S.ex.stated_total = st === "" ? null : parseFloat(st);
   log("human", "Teacher confirmed the reading" + (edits ? " and corrected " + edits + " field(s)." : " with no corrections."));
   setBtnLoading(btn, true, "Solving blind…"); $("s3").hidden = false; $("findings").hidden = true; $("s4").hidden = true; updateStepProgress(3);
-  $("s3").scrollIntoView({ block: "start", behavior: "smooth" });
+  scrollToEl($("s3"));
   try {
     S.out = await stageCheck(S.ex, setProgress, S.duration);
     S.seconds = Math.round((Date.now() - S.started) / 1000);
