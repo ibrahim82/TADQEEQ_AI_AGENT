@@ -1,0 +1,192 @@
+// Run: node tests/engine.test.js
+const E = require("../engine.js");
+const S = require("../samples.js");
+const cases = [];
+const t = (name, fn) => cases.push({ name, fn });
+const eq = (a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); };
+
+// ---- reading single numbers ----
+t("plain integer", () => eq(E.parseSingleNumber("6"), 6));
+t("x = 8", () => eq(E.parseSingleNumber("x = 8"), 8));
+t("fraction 3/2", () => eq(E.parseSingleNumber("3/2"), 1.5));
+t("percentage 50%", () => eq(E.parseSingleNumber("50%"), 0.5));
+t("currency AED 47", () => eq(E.parseSingleNumber("AED 47"), 47));
+t("unicode minus", () => eq(E.parseSingleNumber("−3"), -3));
+t("thousands separator", () => eq(E.parseSingleNumber("500,000"), 500000));
+t("two values are not a single number", () => eq(E.parseSingleNumber("x = 3 or x = 4"), null));
+t("number with unit is left to the judge", () => eq(E.parseSingleNumber("20 km"), null));
+t("algebra is not a number", () => eq(E.parseSingleNumber("y = -2x + 6"), null));
+t("division by zero is rejected", () => eq(E.parseSingleNumber("3/0"), null));
+
+// ---- letters ----
+t("letter B", () => eq(E.letter("B"), "B"));
+t("letter (c)", () => eq(E.letter("(c)"), "C"));
+t("letter 'B) 6'", () => eq(E.letter("B) 6"), "B"));
+t("a word is not a letter", () => eq(E.letter("Both"), null));
+
+// ---- quick compare ----
+const mcq = { options: ["a", "b", "c", "d"], key: "B" };
+t("MCQ same letter", () => eq(E.quickCompare(mcq, { mcq_letter: "B" }), "same"));
+t("MCQ different letter", () => eq(E.quickCompare(mcq, { mcq_letter: "C" }), "different"));
+t("MCQ lower-case letter still matches", () => eq(E.quickCompare(mcq, { mcq_letter: "b" }), "same"));
+t("numeric equal in another form: 1/2 vs 0.5", () => eq(E.quickCompare({ key: "1/2" }, { answer: "0.5" }), "same"));
+t("numeric equal: x = 8 vs 8", () => eq(E.quickCompare({ key: "x = 8" }, { answer: "8" }), "same"));
+t("numbers that differ go to the judge, never auto-flagged", () => eq(E.quickCompare({ key: "74" }, { answer: "78" }), "ask"));
+t("text answers go to the judge", () => eq(E.quickCompare({ key: "x < -3" }, { answer: "x is less than -3" }), "ask"));
+t("empty key is reported", () => eq(E.quickCompare({ key: "" }, { answer: "5" }), "no_key"));
+t("missing key is reported", () => eq(E.quickCompare({ key: null }, { answer: "5" }), "no_key"));
+
+// ---- marks ----
+const items = [{ n: "1", marks: 1 }, { n: "2", marks: 3 }, { n: "3", marks: 6 }];
+t("marks add up", () => eq(E.marksCheck(items, 10).ok, true));
+t("marks do not add up", () => { const r = E.marksCheck(items, 12); eq(r.ok, false); eq(r.sum, 10); });
+t("missing marks listed", () => eq(E.marksCheck([{ n: "1", marks: 1 }, { n: "2", marks: null }], 1).missing, ["2"]));
+t("no stated total is not an error by itself", () => { const r = E.marksCheck(items, null); eq(r.ok, true); eq(r.totalKnown, false); });
+t("marks given as text '3'", () => eq(E.marksCheck([{ n: "1", marks: "3" }], 3).ok, true));
+t("half marks add correctly", () => eq(E.marksCheck([{ n: "1", marks: 0.5 }, { n: "2", marks: 1.5 }], 2).ok, true));
+
+// ---- numbering ----
+t("duplicate numbers found", () => eq(E.numbering([{ n: "1" }, { n: "2" }, { n: "2" }]).duplicates, ["2"]));
+t("no duplicates", () => eq(E.numbering(items).duplicates, []));
+
+// ---- coverage ----
+const solved = { "1": { outcome: 1, level: "recall" }, "2": { outcome: 1, level: "apply" }, "3": { outcome: null, level: "reason" } };
+t("uncovered outcome found", () => eq(E.coverage(items, ["o1", "o2"], solved).uncovered.map(o => o.index), [2]));
+t("unmapped question found", () => eq(E.coverage(items, ["o1", "o2"], solved).unmapped, ["3"]));
+t("marks per outcome", () => eq(E.coverage(items, ["o1", "o2"], solved).perOutcome[0].marks, 4));
+t("out-of-range outcome index counts as unmapped", () => eq(E.coverage(items, ["o1"], { "1": { outcome: 5 }, "2": { outcome: 1 }, "3": { outcome: 1 } }).unmapped, ["1"]));
+t("one question can cover two outcomes", () => { const c = E.coverage([{ n: "4", marks: null }], ["a", "b"], { "4": { outcomes: [1, 2] } }); eq(c.uncovered, []); eq(c.perOutcome.map(p => p.items), [["4"], ["4"]]); });
+t("duplicate outcome numbers count once", () => eq(E.coverage([{ n: "1", marks: 2 }], ["a"], { "1": { outcomes: [1, 1] } }).perOutcome[0].marks, 2));
+t("empty outcomes list counts as unmapped", () => eq(E.coverage([{ n: "1", marks: 1 }], ["a"], { "1": { outcomes: [] } }).unmapped, ["1"]));
+t("no outcome list: nothing is called unmapped", () => eq(E.coverage(items, [], solved).unmapped, []));
+
+// ---- levels ----
+t("level percentages by marks", () => eq(E.levels(items, solved).pct, { recall: 10, apply: 30, reason: 60 }));
+
+// ---- flags ----
+const mk = (over) => Object.assign({
+  items: [{ n: "1", marks: 1, key: "B", options: ["a", "b"] }, { n: "2", marks: 3, key: "x = 2" }],
+  solvedByN: { "1": { outcome: 1, level: "recall" }, "2": { outcome: 1, level: "apply" } },
+  results: { "1": { status: "match" }, "2": { status: "match" } },
+  marks: E.marksCheck([{ n: "1", marks: 1 }, { n: "2", marks: 3 }], 4),
+  numbering: { duplicates: [] },
+  coverage: { uncovered: [], unmapped: [] },
+  levels: { total: 4, pct: { recall: 25, apply: 75, reason: 0 } }
+}, over);
+t("clean paper: only the no-reasoning note", () => eq(E.buildFlags(mk({})).map(f => f.kind), ["level_noreason"]));
+t("key error becomes a must-fix flag with the proposed answer", () => { const f = E.buildFlags(mk({ results: { "1": { status: "match" }, "2": { status: "key_error", agentAnswer: "x = 8" } } }))[0]; eq(f.severity, "fix"); eq(f.fix.includes("x = 8"), true); });
+t("unresolved dispute is 'check', never 'fix'", () => eq(E.buildFlags(mk({ results: { "1": { status: "match" }, "2": { status: "unresolved", agentAnswer: "x = 8" } } }))[0].severity, "check"));
+t("unverified question is 'check'", () => eq(E.buildFlags(mk({ results: { "1": { status: "unverified", reason: "Needs the diagram." }, "2": { status: "match" } } }))[0].kind, "unverified"));
+t("missing key is must-fix", () => eq(E.buildFlags(mk({ results: { "1": { status: "no_key" }, "2": { status: "match" } } }))[0].kind, "nokey"));
+t("wrong total is must-fix and proposes the real sum", () => { const f = E.buildFlags(mk({ marks: E.marksCheck([{ n: "1", marks: 1 }, { n: "2", marks: 3 }], 10) })).find(x => x.kind === "marks_total"); eq(f.severity, "fix"); eq(f.fix.includes("4"), true); });
+t("second correct option is must-fix", () => eq(E.buildFlags(mk({ solvedByN: { "1": { outcome: 1, level: "recall", other_correct_options: ["A"] }, "2": { outcome: 1, level: "apply" } } })).some(f => f.kind === "options" && f.severity === "fix"), true));
+t("must-fix flags sort first", () => { const fl = E.buildFlags(mk({ results: { "1": { status: "unverified" }, "2": { status: "key_error", agentAnswer: "8" } } })); eq(fl[0].severity, "fix"); });
+t("flag ids are unique", () => { const fl = E.buildFlags(mk({ results: { "1": { status: "key_error", agentAnswer: "A" }, "2": { status: "key_error", agentAnswer: "8" } } })); eq(new Set(fl.map(f => f.id)).size, fl.length); });
+
+// ---- sign-off ----
+const fl = [{ id: "a", severity: "fix" }, { id: "b", severity: "check" }, { id: "c", severity: "note" }];
+t("cannot sign with open flags", () => eq(E.signoffState(fl, {}).canSign, false));
+t("notes do not block sign-off", () => eq(E.signoffState(fl, { a: "accepted", b: "dismissed" }).canSign, true));
+t("accepted flags mean approve after changes", () => eq(E.signoffState(fl, { a: "accepted", b: "dismissed" }).outcome, "approve_after_changes"));
+t("all dismissed means approve", () => eq(E.signoffState(fl, { a: "dismissed", b: "dismissed" }).outcome, "approve"));
+
+// ---- bench scoring ----
+t("score: caught, missed, false alarm", () => eq(E.scoreRun(["1", "2", "3", "4"], ["1", "2"], ["1", "3"], []), { planted: 2, caught: 1, softCaught: 0, missed: 1, cleanKeys: 2, falseAlarms: 1, softFalse: 0 }));
+t("score: soft flag on a planted error counts as soft catch", () => eq(E.scoreRun(["1", "2"], ["1"], [], ["1"]).softCaught, 1));
+
+// ---- sample papers are internally consistent ----
+S.PAPERS.forEach(p => {
+  t(`sample ${p.id}: marks add up to the stated total`, () => eq(p.items.reduce((s, i) => s + i.marks, 0), p.total));
+  t(`sample ${p.id}: MCQ keys point at an existing option`, () => p.items.filter(i => i.options).forEach(i => { if ("ABCD".indexOf(i.key) < 0 || "ABCD".indexOf(i.key) >= i.options.length) throw new Error("bad key " + i.n); }));
+  t(`sample ${p.id}: planted keys differ from the correct keys`, () => Object.keys(p.planted.keys).forEach(n => { if (p.items.find(i => i.n === n).key === p.planted.keys[n]) throw new Error("planted key equals real key " + n); }));
+  t(`sample ${p.id}: seeded build has a wrong total`, () => { const b = S.build(p.id, true); const m = /Total: (\d+)/.exec(b.paperText)[1]; const sum = [...b.paperText.matchAll(/\[(\d+) marks?\]/g)].reduce((s, x) => s + +x[1], 0); if (+m === sum) throw new Error("total still adds up"); });
+  t(`sample ${p.id}: clean build adds up`, () => { const b = S.build(p.id, false); const m = /Total: (\d+)/.exec(b.paperText)[1]; const sum = [...b.paperText.matchAll(/\[(\d+) marks?\]/g)].reduce((s, x) => s + +x[1], 0); eq(+m, sum); });
+});
+t("bench has 6 runs, 9 planted key errors, 51 correct keys", () => { const r = S.benchRuns(); eq(r.length, 6); eq(r.reduce((s, x) => s + x.plantedKeyNs.length, 0), 9); eq(r.reduce((s, x) => s + x.allNs.length - x.plantedKeyNs.length, 0), 51); });
+
+// ---- the correct keys of the sample papers, re-derived in code ----
+t("A1 3x-7=11", () => eq((11 + 7) / 3, 6));
+t("A2 slope", () => eq((11 - 3) / (6 - 2), 2));
+t("A5 2(x+5)=4x-6 at x=8", () => eq(2 * (8 + 5), 4 * 8 - 6));
+t("A6 system at (5,5)", () => eq([5 + 5, 2 * 5 - 5], [10, 5]));
+t("A7 roots 3 and 4", () => eq([9 - 21 + 12, 16 - 28 + 12], [0, 0]));
+t("A8 line through (1,4)", () => eq(-2 * 1 + 6, 4));
+t("A10 taxi", () => eq([12 + 2.5 * 14, (62 - 12) / 2.5], [47, 20]));
+t("B1 hexagon", () => eq((6 - 2) * 180, 720));
+t("B2 hypotenuse", () => eq(Math.hypot(9, 12), 15));
+t("B3 circle area", () => eq(22 / 7 * 49, 154));
+t("B5 third angle", () => eq(180 - 47 - 68, 65));
+t("B6 rectangle", () => eq([46 / 2 - 15, 15 * 8], [8, 120]));
+t("B7 cylinder coefficient", () => eq(25 * 12, 300));
+t("B8 distance", () => eq(Math.hypot(6, 8), 10));
+t("B9 similar", () => eq(12 * 5 / 3, 20));
+t("B10 pool", () => eq([25 * 10 * 2, 500 * 1000, 500000 / 20000], [500, 500000, 25]));
+t("C1 mean", () => eq((4 + 8 + 6 + 10 + 12) / 5, 8));
+t("C2 median", () => eq([3, 9, 4, 7, 12].sort((a, b) => a - b)[2], 7));
+t("C4 range", () => eq(30 - 9, 21));
+t("C6 mean", () => eq((2 + 3 + 3 + 5 + 7 + 10) / 6, 5));
+t("C8 new mean", () => eq((72 * 5 + 84) / 6, 74));
+t("C10 sets", () => eq([30 - (18 + 12 - 5), 18 - 5, 18 + 12 - 5], [5, 13, 25]));
+
+// ---- calculator tool ----
+t("calc precedence", () => eq(E.calc("2+3*4"), 14));
+t("calc power and parentheses", () => eq(E.calc("(1+2)^2"), 9));
+t("calc unary minus", () => eq(E.calc("-3*-2"), 6));
+t("calc sqrt", () => eq(E.calc("sqrt(36)+abs(-4)"), 10));
+t("calc decimals round cleanly", () => eq(E.calc("0.1+0.2"), 0.3));
+t("calc rejects code", () => { let threw = false; try { E.calc("alert(1)"); } catch (e) { threw = true; } eq(threw, true); });
+t("calc rejects division by zero", () => { let threw = false; try { E.calc("1/0"); } catch (e) { threw = true; } eq(threw, true); });
+
+
+// ---- duplicate questions ----
+t("exact duplicate questions found", () => eq(E.duplicateQuestions([
+  { n: "1", text: "Solve 3x - 7 = 11." }, { n: "2", text: "solve 3x-7=11" }, { n: "3", text: "Find the slope." }
+]).map(d => [d.a, d.b, d.kind]), [["1", "2", "exact"]]));
+t("near-duplicate with same numbers found", () => {
+  const d = E.duplicateQuestions([
+    { n: "1", text: "A rectangle has length 15 cm and width 8 cm. Find its area." },
+    { n: "2", text: "A rectangle has length 15 cm and width 8 cm. Calculate its area." }]);
+  eq(d.length, 1); eq(d[0].kind, "near");
+});
+t("similar questions with different numbers are not duplicates", () => eq(E.duplicateQuestions([
+  { n: "1", text: "Solve the equation 3x - 7 = 11 for x." },
+  { n: "2", text: "Solve the equation 4x - 7 = 11 for x." }]), []));
+t("different questions are not duplicates", () => eq(E.duplicateQuestions([
+  { n: "1", text: "Find the mean of 4, 8 and 12." },
+  { n: "2", text: "Find the median of 4, 8 and 12." }]).filter(d => d.kind === "exact"), []));
+t("duplicate becomes a flag, exact is must-fix", () => {
+  const f = E.buildFlags(mk({ duplicates: [{ a: "1", b: "2", kind: "exact", similarity: 1 }] }))
+    .find(x => x.kind === "duplicate_question");
+  eq(f.severity, "fix"); eq(f.id, "duplicate_question:1");
+});
+
+// ---- estimated time ----
+t("time check sums estimates", () => {
+  const r = E.timeCheck(items, { "1": { estimated_minutes: 2 }, "2": { estimated_minutes: 5 }, "3": { estimated_minutes: 13 } }, 30);
+  eq([r.estimated, r.tooLong, r.pctOfDuration], [20, false, 67]);
+});
+t("time check flags >10% over duration", () => {
+  const r = E.timeCheck(items, { "1": { estimated_minutes: 10 }, "2": { estimated_minutes: 10 }, "3": { estimated_minutes: 14 } }, 30);
+  eq([r.tooLong, r.overBy], [true, 4]);
+});
+t("time check with missing estimates never flags too long", () => {
+  const r = E.timeCheck(items, { "1": { estimated_minutes: 60 } }, 30);
+  eq([r.tooLong, r.missing], [false, ["2", "3"]]);
+});
+t("time check without duration is inert", () => eq(E.timeCheck(items, {}, null).tooLong, false));
+t("too-long paper becomes a check flag", () => {
+  const f = E.buildFlags(mk({ time: E.timeCheck([{ n: "1" }], { "1": { estimated_minutes: 50 } }, 40) }))
+    .find(x => x.kind === "time_over");
+  eq(f.severity, "check");
+});
+t("uncovered flag carries the outcome text for drafting", () => {
+  const f = E.buildFlags(mk({ coverage: { uncovered: [{ index: 2, text: "Sketch graphs" }], unmapped: [] } }))
+    .find(x => x.kind === "uncovered");
+  eq([f.outcome, f.outcomeIndex], ["Sketch graphs", 2]);
+});
+
+let pass = 0; const fails = [];
+for (const c of cases) { try { c.fn(); pass++; } catch (e) { fails.push(`${c.name}: ${e.message}`); } }
+console.log(`${pass}/${cases.length} passed`);
+fails.forEach(f => console.log("FAIL " + f));
+process.exit(fails.length ? 1 : 0);

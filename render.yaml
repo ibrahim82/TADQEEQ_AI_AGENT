@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: tadqeeq-ai-agent
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: TADQEEQ_MODEL
+        value: claude-opus-5-5
+      - key: TADQEEQ_EFFORT
+        value: medium
+      - key: TADQEEQ_DAILY_CALLS
+        value: "600"
+      - key: TADQEEQ_IP_CALLS
+        value: "120"
