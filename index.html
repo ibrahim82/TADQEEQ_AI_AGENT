@@ -629,7 +629,7 @@ input[type="number"]{padding-inline-end:34px}
     </div>
     <div class="card">
       <h2>Subject packs</h2>
-      <p class="hint">Pick the subject in step 1 and the agent applies that subject's checks on top of blind solving, marks, coverage and timing. Sample papers for each pack (correct and planted-mistakes versions) are in the sample picker.</p>
+      <p class="hint">Pick the subject in step 1 and the agent applies that subject's checks on top of blind solving, marks, coverage and timing. Switching subject clears the previous quiz, answer key, outcomes and findings, then loads that subject's planted-mistakes example (Other clears to a blank form). Sample papers for each pack (correct and planted-mistakes versions) are in the sample picker.</p>
       <ul class="plain">
         <li><b>Mathematics:</b> calculator-checked arithmetic and equivalent forms.</li>
         <li><b>Science:</b> units and conversions (code flags a key in the wrong unit), significant figures, balanced chemical equations, and command words (state / describe / explain) matched to marks.</li>
@@ -671,7 +671,7 @@ input[type="number"]{padding-inline-end:34px}
   </section>
 
   <footer class="site">
-    <span><b>Tadqeeq <span lang="ar" dir="rtl">تدقيق</span></b> <span class="gold-dot">·</span> v0.4.2 <span class="gold-dot">·</span> Papers are checked, never stored; no student data is needed.</span>
+    <span><b>Tadqeeq <span lang="ar" dir="rtl">تدقيق</span></b> <span class="gold-dot">·</span> v0.4.3 <span class="gold-dot">·</span> Papers are checked, never stored; no student data is needed.</span>
     <span>Built for the Create AI Agents Championship, Dubai — Best Business AI Agent</span>
   </footer>
 </div>
@@ -1162,7 +1162,10 @@ function resetResults() {
   ["s2", "s3", "s4"].forEach(function (id) { $(id).hidden = true; });
   $("findings").hidden = true;
   setProgress("");
-  ["tiles", "flags", "time-note", "verdict"].forEach(function (id) { clear($(id)); });
+  ["tiles", "flags", "time-note", "verdict", "lvl-bar", "lvl-legend"].forEach(function (id) { clear($(id)); });
+  ["read-table", "cov-table", "q-table"].forEach(function (id) { clear($(id).querySelector("tbody")); });
+  $("stated-total").value = "";
+  $("go-hint").textContent = "Takes about a minute. Nothing is saved.";
   $("report").textContent = "";
   $("sign-hint").textContent = "";
   $("copy-msg").textContent = "";
@@ -1197,9 +1200,28 @@ function loadSample(v) {
   resetTextareaScroll();
 }
 $("sample-pick").addEventListener("change", function () { loadSample(this.value); });
+/* Switching subject starts fresh: the previous subject's quiz, answer key,
+   outcomes, uploads, extraction, findings, decisions, agent log and sign-off
+   are all cleared (loadSample -> resetResults), then that subject's example
+   is loaded — its planted-mistakes demo. "Other" has no example, so it
+   clears to the blank own-paper form. This only runs on a user-initiated
+   change: loadSample sets the subject select programmatically, which does
+   not fire "change", so picking a sample never reloads through here. */
 $("subject-pick").addEventListener("change", function () {
-  syncSubjectHelp(); // paper text is kept; only the checks change
-  if (S) resetResults();
+  var subject = this.value;
+  var hadOwnPaper = $("sample-pill").hidden &&
+    ($("in-paper").value.trim() || $("in-key").value.trim() || $("in-outcomes").value.trim() || selectedFiles.length);
+  var example = SM.exampleForSubject(subject);
+  if (example) {
+    $("sample-pick").value = example;
+    loadSample(example);
+    toast((hadOwnPaper ? "Previous paper cleared — " : "") + E.subjectLabel(subject) + " example loaded — planted mistakes demo");
+  } else {
+    $("sample-pick").value = "";
+    loadSample("");
+    $("subject-pick").value = subject; syncSubjectHelp();
+    toast(hadOwnPaper ? "Previous paper cleared — paste your own paper" : "Cleared — paste your own paper");
+  }
 });
 ["in-paper", "in-key", "in-outcomes"].forEach(function (id) {
   $(id).addEventListener("input", function () {

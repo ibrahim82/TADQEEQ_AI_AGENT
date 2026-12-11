@@ -1,6 +1,6 @@
 {
   "name": "tadqeeq",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "private": true,
   "description": "AI agent that checks a teacher-written exam paper before use and prepares the moderation report.",
   "main": "server.js",
