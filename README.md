@@ -105,6 +105,8 @@ Then open the app, load a sample paper *with planted mistakes*, and run a check;
 
 ## Changelog
 
+- **v0.3.0 (design & interaction):** premium navy/teal/gold hero with a one-click planted-mistakes demo and trust line; sticky step progress (Add paper → Confirm → Findings → Sign-off); animated stage checklist with elapsed time during AI work; drag-and-drop PDF/photo upload with removable file chips; input helpers with question/entry/outcome counters; findings verdict banner, icon KPI tiles, coverage mini-bars and labelled thinking-level bar; live agent-activity timeline (collapsible on mobile); button loading states, copy/download toasts, stronger focus/contrast, mobile sticky check button, and a championship footer. No workflow, API or checking logic changed.
+
 - **v0.2.1 (audit fixes):** Arabic multiple-choice key letters (أ ب ج د هـ و ز ح) and Arabic-Indic numerals now compare correctly instead of "could not confirm"; duplicate flags for one defect are merged; editing or reloading a paper clears stale findings/report/signatories; judge and adjudicator prompts no longer flag a correct-but-less-complete key; extraction notes are plain teacher language; the PDF/photo upload control is always visible (disabled with a reason when unavailable); a "For schools" section states planned pilot pricing; and a corrected answer key (accepted changes only) can be downloaded.
 - **v0.2.0:** secure structured API (no open AI proxy), duplicate-question and exam-timing checks, draft replacement questions for uncovered outcomes, report download/print, Arabic/RTL handling, school-leader framing.
 
