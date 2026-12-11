@@ -210,6 +210,14 @@
     };
   }
 
+  /* The example loaded when a teacher switches subject in step 1: that
+     subject's planted-mistakes demo. "Other" has no example (null), so the
+     page clears to a blank own-paper form instead. */
+  var SUBJECT_EXAMPLES = { mathematics: "A1", science: "D1", english: "E1", arabic: "F1", other: null };
+  function exampleForSubject(subject) {
+    return Object.prototype.hasOwnProperty.call(SUBJECT_EXAMPLES, subject) ? SUBJECT_EXAMPLES[subject] : null;
+  }
+
   function benchRuns() {
     /* The seeded/verified bench is the six mathematics runs. Subject-pack
        samples are checked individually so a bench run never silently doubles
@@ -220,5 +228,5 @@
     return runs;
   }
 
-  return { PAPERS: PAPERS, build: build, benchRuns: benchRuns, get: get };
+  return { PAPERS: PAPERS, build: build, benchRuns: benchRuns, get: get, SUBJECT_EXAMPLES: SUBJECT_EXAMPLES, exampleForSubject: exampleForSubject };
 });

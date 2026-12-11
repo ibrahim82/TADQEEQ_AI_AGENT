@@ -452,6 +452,21 @@ t("dedupe: wording flag still raised when no writing flag covers it", () => {
   eq(f.filter(x => x.item === "10").map(x => x.kind), ["wording"]);
 });
 
+// ---- v0.4.3: subject switch loads that subject's example ----
+t("subject example: each pack maps to its planted-mistakes demo", () =>
+  eq(["mathematics", "science", "english", "arabic"].map(s => S.exampleForSubject(s)),
+     ["A1", "D1", "E1", "F1"]));
+t("subject example: other and unknown subjects have no example (clear to blank)", () =>
+  eq([S.exampleForSubject("other"), S.exampleForSubject("geography"), S.exampleForSubject(undefined)],
+     [null, null, null]));
+t("subject example: mapped sample exists, is planted, and matches the subject", () => {
+  ["mathematics", "science", "english", "arabic"].forEach(sub => {
+    const v = S.exampleForSubject(sub), b = S.build(v[0], v[1] === "1");
+    eq([b.subject, b.withErrors, b.paperText.length > 0, b.keyText.length > 0, b.outcomesText.length > 0],
+       [sub, true, true, true, true]);
+  });
+});
+
 let pass = 0; const fails = [];
 for (const c of cases) { try { c.fn(); pass++; } catch (e) { fails.push(`${c.name}: ${e.message}`); } }
 console.log(`${pass}/${cases.length} passed`);

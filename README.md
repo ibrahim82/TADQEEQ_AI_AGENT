@@ -33,7 +33,7 @@ Every step, decision, calculator call and human action is shown live in the agen
 
 ## Subject packs (v0.4.0)
 
-Picking a subject changes the checks, not just the label. Subject guidance is defined once in `engine.js` and shared by the page, the client-side prompts and the hosted server, which validates the subject against an allowlist (unknown subjects are rejected; prompts are still built server-side).
+Picking a subject changes the checks, not just the label. Switching subject in step 1 clears the previous quiz, answer key, outcomes and findings and loads that subject's planted-mistakes example automatically ("Other" clears to a blank form). Subject guidance is defined once in `engine.js` and shared by the page, the client-side prompts and the hosted server, which validates the subject against an allowlist (unknown subjects are rejected; prompts are still built server-side).
 
 - **Mathematics** (default): calculator-checked arithmetic, equivalent forms. The seeded test bench is mathematics.
 - **Science**: units and conversions — code flags a key given in a different unit from the one the question asks for, when both are explicit and no conversion is shown — plus significant figures, balanced chemical equations, and command words (state / describe / explain) matched to marks. Diagram-dependent questions are reported "not checked", never guessed.
@@ -117,6 +117,8 @@ Then open the app, load a sample paper *with planted mistakes*, and run a check;
 | `tests/engine.test.js` | Engine unit tests |
 
 ## Changelog
+
+- **v0.4.3 (subject switch clears and loads the example):** switching the subject selector in step 1 now clears the previous quiz, answer key, outcomes, duration, uploaded files, extraction/confirm state, findings, flag decisions, agent log and sign-off (back to step 1), then automatically loads that subject's planted-mistakes example with the sample picker synced and a toast naming it; "Other" clears to the blank own-paper form. If the teacher had typed their own paper, the toast says it was cleared. Picking a sample still sets the subject programmatically without triggering the reload. The subject→example mapping lives in `samples.js` (`exampleForSubject`) and is unit-tested. 207 unit tests.
 
 - **v0.4.2 (subject bench + false-alarm fixes):** seeded subject-packs bench in the Test bench tab (one live run, 11 Dec 2026, sample papers: 15/15 planted faults caught — Science/English/Arabic 5/5 each — totals 2/2, uncovered outcomes 3/3, 0 wrong keys on clean papers, 30–53 s/paper, with the 2 check-level clean-paper false alarms disclosed). Fixes for those false alarms: English sample passage now gives two clear reasons Maya nearly stayed home (ankle + missed team bus) so Q8's key is unambiguous, planted Q1/Q3 faults unchanged; English/Arabic/Other guidance now confirms a writing rubric whose criteria sum to the marks as a valid key instead of "could not confirm" (flag only if criteria are missing/thin or the sum is wrong); generic AI wording flag is suppressed for a question already covered by the deterministic writing-prompt flag. Hero badge now reads "9/9 maths · 15/15 subject faults caught"; How-tab limits updated. 204 unit tests.
 
