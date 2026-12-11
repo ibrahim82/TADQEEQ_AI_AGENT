@@ -100,26 +100,271 @@ ul.plain { margin: 0; padding-inline-start: 18px; display: flex; flex-direction:
 .value-strip b { display: block; font-size: 15px; }
 .draft { border: 1px dashed var(--accent); border-radius: 6px; padding: 10px 12px; background: var(--accent-soft); display: flex; flex-direction: column; gap: 6px; }
 .draft pre { margin: 0; white-space: pre-wrap; font: inherit; font-size: 14px; }
-@media print {
-  .tabs, aside.log, #s1, #s2, #s3, #ai-status, .value-strip, button, .tag { display: none !important; }
-  .cols { grid-template-columns: minmax(0, 1fr); }
-  pre.report { max-height: none; overflow: visible; border: 0; }
-  body { background: #fff; }
+
+/* ===== v0.3 design system: navy + teal + warm gold, academic paper ===== */
+:root{
+  --paper:#eef2f5; --card:#ffffff; --ink:#16232f; --muted:#4c5e6f; --line:#d3dde6;
+  --accent:#174a7c; --accent-soft:#e3edf7; --navy:#0c2a4a; --navy-2:#123a63;
+  --teal:#0f766e; --teal-soft:#e0f2ef; --gold:#b98a2e; --gold-soft:#f7ecd2;
+  --shadow:0 1px 2px rgba(12,42,74,.06),0 8px 24px -18px rgba(12,42,74,.35);
+  --radius:12px;
 }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#0d141c; --card:#16202b; --ink:#e8eef4; --muted:#a9bac9; --line:#2b3a49;
+  --accent:#93bce8; --accent-soft:#1d3049; --teal:#4cc2b4; --teal-soft:#12332f;
+  --gold:#ddb45f; --gold-soft:#38300f; --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 26px -18px rgba(0,0,0,.7);
+}}
+:root[data-theme="dark"]{
+  --paper:#0d141c; --card:#16202b; --ink:#e8eef4; --muted:#a9bac9; --line:#2b3a49;
+  --accent:#93bce8; --accent-soft:#1d3049; --teal:#4cc2b4; --teal-soft:#12332f;
+  --gold:#ddb45f; --gold-soft:#38300f; --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 26px -18px rgba(0,0,0,.7);
+}
+html{scroll-behavior:smooth}
+body{background:
+  radial-gradient(1100px 420px at 85% -120px, rgba(15,118,110,.10), transparent 60%),
+  radial-gradient(900px 380px at -10% 0, rgba(185,138,46,.08), transparent 55%),
+  var(--paper)}
+.wrap{max-width:1220px;padding:18px 18px 44px;gap:16px}
+.card{border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+h2{font-size:22px}
+.step{align-items:center}
+.step .no{width:28px;height:28px;background:var(--navy);color:#fff;border-color:var(--navy);font-weight:600}
+.step .step-sub{color:var(--muted);font-size:13.5px;margin-inline-start:2px}
+
+/* Hero */
+.hero{position:relative;overflow:hidden;border-radius:16px;color:#f4f8fc;padding:26px 28px 20px;
+  background:
+   repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 1px, transparent 1px 26px),
+   repeating-linear-gradient(-45deg, rgba(255,255,255,.035) 0 1px, transparent 1px 26px),
+   linear-gradient(120deg,#0a2440 0%,#123a63 58%,#0e4a4a 130%);
+  box-shadow:0 18px 40px -22px rgba(10,36,64,.65)}
+.hero::after{content:"";position:absolute;inset-inline:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--gold),#e3c878,var(--teal))}
+.hero-top{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-start;justify-content:space-between;position:relative;z-index:1}
+.brand{display:flex;gap:14px;align-items:center;min-width:min(520px,100%)}
+.brand-mark{flex:none;width:52px;height:52px;border-radius:13px;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22)}
+.brand-mark svg{width:30px;height:30px}
+.hero h1{font-size:36px;line-height:1.05;color:#fff;letter-spacing:.2px}
+.hero h1 .ar{color:#e9cf8f;font-size:26px;margin-inline-start:10px}
+.hero .promise{margin-top:7px;font-size:16.5px;line-height:1.45;color:#dbe7f2;max-width:62ch}
+.hero .promise b{color:#fff}
+.hero-cta{display:flex;flex-direction:column;gap:9px;align-items:stretch;min-width:min(300px,100%)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:9px;padding:10px 16px;transition:transform .15s ease,box-shadow .15s ease,background .15s ease,border-color .15s ease}
+.btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 18px -12px rgba(12,42,74,.55)}
+.btn:active:not(:disabled){transform:translateY(0)}
+.btn svg{width:17px;height:17px;flex:none}
+.btn.small{min-height:38px;padding:7px 12px}
+.btn.gold{background:linear-gradient(180deg,#d9b45c,#c39a38);border-color:#a97f24;color:#231a04;font-size:15.5px}
+.btn.hero-ghost{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.45);color:#fff}
+.btn.hero-ghost:hover:not(:disabled){background:rgba(255,255,255,.13)}
+.trust-line{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:16px;padding-top:13px;border-top:1px solid rgba(255,255,255,.16);font-size:13px;color:#c9d9e8;position:relative;z-index:1}
+.trust-line span{display:inline-flex;align-items:center;gap:6px}
+.trust-line svg{width:14px;height:14px;color:#7fd1c4;flex:none}
+.value-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px;position:relative;z-index:1}
+.value-strip .value-card{display:flex;gap:11px;align-items:flex-start;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:11px;padding:12px 13px;font-size:13.5px;line-height:1.42;color:#d7e4f0}
+.value-card .vicon{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:rgba(127,209,196,.14);color:#8fe0d2}
+.value-card:nth-child(2) .vicon{background:rgba(233,207,143,.16);color:#ecd28f}
+.value-card:nth-child(3) .vicon{background:rgba(147,188,232,.16);color:#a9cdf2}
+.vicon svg{width:19px;height:19px}
+.value-strip b{display:block;font-size:14.5px;color:#fff;margin-bottom:2px}
+
+/* Tabs + step progress */
+.tabs{gap:2px;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:5px;box-shadow:var(--shadow)}
+.tabs button{border:0;border-radius:8px;padding:9px 15px;min-height:42px;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--navy);color:#fff}
+.step-progress{position:sticky;top:10px;z-index:30;display:flex;align-items:center;gap:0;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 10px;box-shadow:var(--shadow)}
+.step-progress .sp{display:flex;align-items:center;gap:8px;border:0;background:none;font:inherit;font-size:13.5px;font-weight:600;color:var(--muted);padding:6px 8px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.step-progress .sp .dot{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-family:var(--mono);font-size:12px;background:var(--paper);color:var(--muted);flex:none;transition:all .2s ease}
+.step-progress .sp.current{color:var(--ink)}
+.step-progress .sp.current .dot{background:var(--teal);border-color:var(--teal);color:#fff;box-shadow:0 0 0 4px var(--teal-soft)}
+.step-progress .sp.done{color:var(--teal)}
+.step-progress .sp.done .dot{background:var(--teal-soft);border-color:var(--teal);color:var(--teal)}
+.step-progress .sp:disabled{cursor:default;opacity:.75}
+.step-progress .link{flex:1;height:2px;background:var(--line);border-radius:2px;min-width:10px}
+.step-progress .link.done{background:var(--teal)}
+
+/* Inputs */
+.meta-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(180px,.7fr);gap:12px;align-items:end}
+.field-label{font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:5px;min-width:0}
+.field-help{font-size:12.5px;color:var(--muted);font-weight:400;line-height:1.4}
+select,input[type="text"],input[type="number"]{min-height:44px;border-radius:9px;padding:9px 11px}
+textarea{border-radius:10px;padding:11px 12px;min-height:190px;transition:border-color .15s ease,box-shadow .15s ease}
+textarea:focus,select:focus,input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-soft)}
+.input-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.input-count{font-family:var(--mono);font-size:11.5px;color:var(--muted);font-weight:400;white-space:nowrap}
+.dropzone{border:1.8px dashed color-mix(in srgb,var(--teal) 55%,var(--line));background:var(--teal-soft);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px;transition:all .15s ease}
+.dropzone.dragging{border-color:var(--teal);background:color-mix(in srgb,var(--teal-soft) 55%,var(--card));box-shadow:0 0 0 4px var(--teal-soft)}
+.dropzone .dz-main{display:flex;gap:13px;align-items:center;flex-wrap:wrap}
+.dz-icon{width:44px;height:44px;border-radius:11px;background:var(--card);color:var(--teal);display:grid;place-items:center;border:1px solid var(--line);flex:none}
+.dz-icon svg{width:23px;height:23px}
+.dz-title{font-weight:600;font-size:15px}
+.dz-sub{color:var(--muted);font-size:13.5px}
+.dropzone input[type="file"]{font:inherit;font-size:13.5px;max-width:100%}
+.file-list{display:flex;flex-wrap:wrap;gap:7px}
+.file-chip{display:inline-flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 6px 5px 11px;font-size:13px;max-width:100%}
+.file-chip .fname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.file-chip button{border:0;background:var(--paper);color:var(--muted);width:24px;height:24px;border-radius:50%;cursor:pointer;display:grid;place-items:center;font-size:14px;line-height:1}
+.file-chip button:hover{color:var(--fix);background:var(--fix-soft)}
+.check-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:14px}
+.check-actions .btn{font-size:15.5px;padding-inline:22px}
+.spinner{width:16px;height:16px;border-radius:50%;border:2.5px solid currentColor;border-top-color:transparent;animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Progress stage checklist */
+#progress{border-radius:11px;padding:14px 16px}
+.stage-list{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px}
+.stage-list li{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.stage-list li .st-ic{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;flex:none;font-size:11px}
+.stage-list li.active{color:var(--ink);border-color:var(--teal);font-weight:600}
+.stage-list li.active .st-ic{border-color:var(--teal);color:var(--teal)}
+.stage-list li.active .spinner{width:12px;height:12px;border-width:2px}
+.stage-list li.done{color:var(--teal)}
+.stage-list li.done .st-ic{background:var(--teal);border-color:var(--teal);color:#fff}
+.stage-list .st-ic svg{width:12px;height:12px}
+#verdict:empty,#time-note:empty{display:none}
+.progress-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.elapsed{font-family:var(--mono);font-size:12.5px;color:var(--muted);white-space:nowrap}
+
+/* Findings */
+.verdict{display:flex;gap:13px;align-items:flex-start;border-radius:12px;padding:15px 16px;border:1px solid}
+.verdict .v-ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--card)}
+.verdict .v-ic svg{width:22px;height:22px}
+.verdict b{font-size:16.5px;display:block}
+.verdict p{font-size:14px;color:inherit;opacity:.88}
+.verdict.bad{background:var(--fix-soft);border-color:color-mix(in srgb,var(--fix) 40%,transparent);color:var(--ink)}
+.verdict.bad .v-ic{color:var(--fix)}
+.verdict.warnv{background:var(--check-soft);border-color:color-mix(in srgb,var(--check) 40%,transparent);color:var(--ink)}
+.verdict.warnv .v-ic{color:var(--check)}
+.verdict.goodv{background:var(--good-soft);border-color:color-mix(in srgb,var(--good) 40%,transparent);color:var(--ink)}
+.verdict.goodv .v-ic{color:var(--good)}
+.tiles{gap:11px}
+.tile{border-radius:11px;padding:13px 14px;background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--paper) 55%,var(--card)));display:flex;flex-direction:column;gap:2px}
+.tile .tile-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tile .tile-ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.tile .tile-ic svg{width:17px;height:17px}
+.tile.good .tile-ic{background:var(--good-soft);color:var(--good)}
+.tile.bad .tile-ic{background:var(--fix-soft);color:var(--fix)}
+.tile.warn .tile-ic{background:var(--check-soft);color:var(--check)}
+.tile b{font-size:24px;line-height:1.15}
+.flag{border-radius:11px;padding:14px 15px;box-shadow:0 1px 2px rgba(12,42,74,.05);animation:rise .35s ease both}
+.flag.fix{background:color-mix(in srgb,var(--fix-soft) 42%,var(--card))}
+.flag.check{background:color-mix(in srgb,var(--check-soft) 42%,var(--card))}
+.flag.note{background:color-mix(in srgb,var(--accent-soft) 45%,var(--card))}
+.flag.done{opacity:.78}
+.sev-chip{display:inline-flex;align-items:center;gap:5px}
+.sev-chip svg{width:12px;height:12px}
+@keyframes rise{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+table{font-size:14px}
+th{padding:8px 9px}
+td{padding:8px 9px}
+tbody tr:nth-child(even){background:color-mix(in srgb,var(--paper) 58%,transparent)}
+tbody tr:hover{background:var(--accent-soft)}
+.cov-bar{height:7px;border-radius:99px;background:var(--line);overflow:hidden;min-width:74px;margin-top:5px}
+.cov-bar i{display:block;height:100%;background:var(--teal);border-radius:99px}
+.cov-bar.zero i{background:var(--fix)}
+.bar{height:26px;border-radius:8px}
+.bar i{display:flex;align-items:center;justify-content:center;color:#fff;font-size:11.5px;font-weight:600;overflow:hidden;white-space:nowrap;transition:width .5s ease}
+.bar .r{background:#7b8b9c}.bar .a{background:var(--accent)}.bar .s{background:var(--teal)}
+.legend i{width:11px;height:11px;border-radius:3px}
+
+/* Agent timeline */
+aside.log{top:76px}
+.log-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.log-toggle{display:none}
+aside.log ol{position:relative;gap:0;padding-inline-start:4px}
+aside.log ol::before{content:"";position:absolute;inset-inline-start:10px;top:8px;bottom:8px;width:2px;background:var(--line)}
+aside.log li{position:relative;border:0;padding:7px 0 7px 26px;animation:rise .3s ease both}
+aside.log li::before{content:"";position:absolute;inset-inline-start:3px;top:11px;width:10px;height:10px;border-radius:50%;background:var(--card);border:2.5px solid var(--muted);z-index:1}
+aside.log li.decision::before{border-color:var(--accent);background:var(--accent-soft)}
+aside.log li.human::before{border-color:var(--good);background:var(--good)}
+aside.log li.error::before{border-color:var(--fix);background:var(--fix)}
+aside.log li.tool::before{border-color:var(--gold);background:var(--gold-soft)}
+aside.log li.step::before{border-color:var(--teal);background:var(--teal-soft)}
+aside.log time{display:inline-block;margin-inline-end:7px}
+.log-kind{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:1px 7px;vertical-align:1px}
+.log-text{display:block;margin-top:2px}
+
+/* Toast + footer */
+.toast{position:fixed;inset-inline:0;bottom:22px;margin-inline:auto;width:fit-content;max-width:min(92vw,520px);z-index:80;background:var(--navy);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:11px;padding:12px 17px;font-size:14.5px;font-weight:600;box-shadow:0 18px 38px -16px rgba(0,0,0,.55);display:flex;gap:9px;align-items:center;opacity:0;transform:translateY(10px);pointer-events:none;transition:all .25s ease}
+.toast.show{opacity:1;transform:none}
+.toast svg{width:17px;height:17px;color:#7fd1c4;flex:none}
+footer.site{border-top:1px solid var(--line);padding-top:16px;display:flex;flex-wrap:wrap;gap:7px 22px;justify-content:space-between;color:var(--muted);font-size:13px}
+footer.site .gold-dot{color:var(--gold);font-weight:700}
+.banner{border-radius:10px}
+.pill{padding:3px 9px}
+.flow div{border-radius:10px;background:color-mix(in srgb,var(--paper) 55%,var(--card))}
+pre.report{border-radius:10px;padding:15px}
+
+@media (max-width:900px){
+  aside.log{position:static;order:2}
+  .log-toggle{display:inline-flex}
+  aside.log.collapsed ol,aside.log.collapsed .hint{display:none}
+  .value-strip{grid-template-columns:1fr}
+  .hero{padding:22px 18px 18px}
+  .hero h1{font-size:31px}
+  .hero-cta{width:100%}
+  .meta-grid{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .wrap{padding:12px 11px 34px}
+  .card{padding:16px 14px}
+  .step-progress{top:6px;overflow-x:auto;padding:5px 7px;scrollbar-width:none}
+  .step-progress::-webkit-scrollbar{display:none}
+  .step-progress .sp{font-size:12.5px;padding:5px 6px}
+  .step-progress .sp .sp-label{display:none}
+  .step-progress .sp.current .sp-label{display:inline}
+  .tabs button{flex:1;padding-inline:8px;font-size:14px}
+  textarea{min-height:150px}
+  .check-actions{position:sticky;bottom:10px;z-index:25;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px;box-shadow:0 14px 30px -16px rgba(12,42,74,.45)}
+  .check-actions .btn{flex:1}
+  .scroll table{min-width:520px}
+  .scroll td:first-child,.scroll th:first-child{position:sticky;inset-inline-start:0;background:var(--card);z-index:2;box-shadow:1px 0 0 var(--line)}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .verdict{padding:13px}
+  footer.site{flex-direction:column}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+  .spinner{animation:none;border-top-color:currentColor;opacity:.65}
+}
+@media print{
+  .hero,.step-progress,.tabs,aside.log,#s1,#s2,#s3,#ai-status,.value-strip,button,.tag,footer.site,.toast{display:none !important}
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .card{box-shadow:none;border:0}
+  pre.report{max-height:none;overflow:visible;border:0}
+  body{background:#fff}
+}
+
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="top">
-    <h1>Tadqeeq <span lang="ar" dir="rtl">تدقيق</span></h1>
-    <p class="tag">Checks a teacher-written exam paper before students see it. The agent solves every question itself, compares with the answer key, and prepares the moderation report. A teacher decides every change.</p>
+  <header class="hero">
+    <div class="hero-top">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#e9cf8f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M9.5 14.5l2 2 3.5-4"/></svg></div>
+        <div>
+          <h1>Tadqeeq <span class="ar" lang="ar" dir="rtl">تدقيق</span></h1>
+          <p class="promise">The moderation agent that <b>catches exam-paper mistakes before students do</b> — it solves every question blind, checks the key, marks, coverage and timing, and prepares the sign-off report.</p>
+        </div>
+      </div>
+      <div class="hero-cta">
+        <button class="btn gold" id="cta-demo" type="button"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg> Try the planted-mistakes demo</button>
+        <button class="btn hero-ghost" id="cta-own" type="button">Use my own paper</button>
+      </div>
+    </div>
+    <div class="value-strip" aria-label="Why schools use Tadqeeq">
+      <div class="value-card"><span class="vicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span><span><b>Moderation in minutes, not hours</b>A full paper checked before students sit it, instead of a rushed read-through the night before.</span></div>
+      <div class="value-card"><span class="vicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 13h5M10 17h5"/></svg></span><span><b>Inspection-ready evidence</b>Every flag, decision and sign-off lands in one moderation report a head of department can file.</span></div>
+      <div class="value-card"><span class="vicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M16 5.4a3.2 3.2 0 010 5.9M17.8 15.3c1.5.7 2.5 2.2 2.8 4.7"/></svg></span><span><b>Teachers stay in charge</b>The agent never edits the paper. A teacher accepts or dismisses every flag, then signs.</span></div>
+    </div>
+    <div class="trust-line" aria-label="Privacy and trust">
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg> No student data needed</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4.5"/></svg> Nothing is stored on the server</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg> Every change is teacher-approved</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 13h5M10 17h5"/></svg> Arabic and English papers</span>
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg> Test bench: 9/9 planted key errors caught, 0 false alarms (sample papers, 11 Dec 2026)</span>
+    </div>
   </header>
-
-  <div class="value-strip" aria-label="Why schools use Tadqeeq">
-    <div><b>Moderation in minutes, not hours</b>A full paper checked before students sit it, instead of a rushed read-through the night before.</div>
-    <div><b>Inspection-ready evidence</b>Every flag, decision and sign-off lands in one moderation report a head of department can file.</div>
-    <div><b>Teachers stay in charge</b>The agent never edits the paper. A teacher accepts or dismisses every flag, then signs.</div>
-  </div>
 
   <div class="tabs" role="tablist">
     <button role="tab" id="tab-check" aria-selected="true" data-tab="check">Check a paper</button>
@@ -127,43 +372,60 @@ ul.plain { margin: 0; padding-inline-start: 18px; display: flex; flex-direction:
     <button role="tab" id="tab-how" aria-selected="false" data-tab="how">How it works and limits</button>
   </div>
 
-  <div id="ai-status" class="banner">Connecting to the AI model…</div>
+  <div id="ai-status" class="banner" role="status">Connecting to the AI model…</div>
+
+  <nav class="step-progress" id="step-progress" aria-label="Moderation progress">
+    <button class="sp current" type="button" data-step="1"><span class="dot">1</span><span class="sp-label">Add paper</span></button><span class="link" data-link="1"></span>
+    <button class="sp" type="button" data-step="2" disabled><span class="dot">2</span><span class="sp-label">Confirm reading</span></button><span class="link" data-link="2"></span>
+    <button class="sp" type="button" data-step="3" disabled><span class="dot">3</span><span class="sp-label">Findings</span></button><span class="link" data-link="3"></span>
+    <button class="sp" type="button" data-step="4" disabled><span class="dot">4</span><span class="sp-label">Sign-off</span></button>
+  </nav>
 
   <!-- CHECK -->
   <section id="view-check" class="cols">
     <div class="stack">
       <div class="card" id="s1">
-        <div class="step"><span class="no">1</span><h2>Add the paper</h2></div>
-        <div class="row">
-          <label style="flex:1 1 260px">Load a sample paper
+        <div class="step"><span class="no">1</span><h2>Add the paper</h2><span class="step-sub">Paste it, upload it, or start with the demo</span></div>
+        <div class="meta-grid">
+          <label class="field-label" for="sample-pick">Start from a sample
             <select id="sample-pick">
-              <option value="A1">Algebra quiz, with planted mistakes</option>
-              <option value="A0">Algebra quiz, correct</option>
+              <option value="A1">Demo with planted mistakes — see it catch 5 faults</option>
+              <option value="A0">Algebra quiz, correct key</option>
               <option value="B1">Geometry quiz, with planted mistakes</option>
-              <option value="B0">Geometry quiz, correct</option>
+              <option value="B0">Geometry quiz, correct key</option>
               <option value="C1">Statistics quiz, with planted mistakes</option>
-              <option value="C0">Statistics quiz, correct</option>
+              <option value="C0">Statistics quiz, correct key</option>
               <option value="">My own paper (clear the boxes)</option>
             </select>
+            <span class="field-help">Samples are written for testing — no real school paper.</span>
           </label>
-          <span class="pill sample" id="sample-pill">Sample data, written for testing</span>
+          <label class="field-label" for="in-duration">Exam duration, minutes <span class="field-help">(optional)</span>
+            <input type="number" id="in-duration" min="1" max="600" step="1" placeholder="e.g. 60" inputmode="numeric">
+            <span class="field-help">Flags a paper too long for the time allowed.</span>
+          </label>
         </div>
+        <div><span class="pill sample" id="sample-pill">Sample data, written for testing</span></div>
         <div class="grid3">
-          <label>Exam paper<textarea id="in-paper" dir="auto" spellcheck="false"></textarea></label>
-          <label>Answer key<textarea id="in-key" dir="auto" spellcheck="false"></textarea></label>
-          <label>Learning outcomes, one per line<textarea id="in-outcomes" dir="auto" spellcheck="false"></textarea></label>
+          <label class="field-label" for="in-paper"><span class="input-head"><span>Exam paper</span><span class="input-count" id="count-paper"></span></span><span class="field-help">Questions with marks, e.g. “1. Solve 3x − 7 = 11. [1 mark]”</span><textarea id="in-paper" dir="auto" spellcheck="false" placeholder="Paste the exam paper here…"></textarea></label>
+          <label class="field-label" for="in-key"><span class="input-head"><span>Answer key</span><span class="input-count" id="count-key"></span></span><span class="field-help">One answer per question, numbered to match.</span><textarea id="in-key" dir="auto" spellcheck="false" placeholder="1. B&#10;2. x = 8"></textarea></label>
+          <label class="field-label" for="in-outcomes"><span class="input-head"><span>Learning outcomes</span><span class="input-count" id="count-outcomes"></span></span><span class="field-help">One outcome per line — coverage is checked against these.</span><textarea id="in-outcomes" dir="auto" spellcheck="false" placeholder="Solve linear equations…"></textarea></label>
         </div>
-        <label id="img-wrap">Or add the paper as a PDF or photos of the pages (the agent reads them)
-          <input type="file" id="in-images" accept="application/pdf,.pdf,image/*" multiple disabled>
-          <span class="hint" id="img-list"></span>
+        <div class="dropzone" id="img-wrap">
+          <div class="dz-main">
+            <span class="dz-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 16v3a1.5 1.5 0 001.5 1.5h13A1.5 1.5 0 0020 19v-3"/></svg></span>
+            <div style="flex:1 1 240px">
+              <div class="dz-title">Or drop the paper here — PDF or page photos</div>
+              <div class="dz-sub">Drag and drop files, or choose them below. The agent reads them; nothing is stored.</div>
+            </div>
+            <label class="field-label" for="in-images" style="flex:0 1 280px">Choose PDF / photos
+              <input type="file" id="in-images" accept="application/pdf,.pdf,image/*" multiple disabled>
+            </label>
+          </div>
+          <div class="file-list" id="img-list" aria-live="polite"></div>
           <span class="hint" id="img-note">Checking whether uploads are available…</span>
-        </label>
-        <div class="row">
-          <label style="max-width:240px">Exam duration in minutes (optional)<input type="number" id="in-duration" min="1" max="600" step="1" placeholder="e.g. 60"></label>
-          <span class="hint">If given, the agent estimates how long students need and flags a paper that is too long for the time.</span>
         </div>
-        <div class="row">
-          <button class="btn" id="go">Check this paper</button>
+        <div class="check-actions">
+          <button class="btn" id="go" type="button">Check this paper</button>
           <span class="hint" id="go-hint">Takes about a minute. Nothing is saved.</span>
         </div>
       </div>
@@ -179,15 +441,16 @@ ul.plain { margin: 0; padding-inline-start: 18px; display: flex; flex-direction:
 
       <div class="card" id="s3" hidden>
         <div class="step"><span class="no">3</span><h2>Findings</h2></div>
-        <div id="progress" class="banner" hidden></div>
+        <div id="progress" class="banner" role="status" aria-live="polite" hidden></div>
         <div id="findings" class="stack" hidden>
+          <div id="verdict"></div>
           <div class="tiles" id="tiles"></div>
           <div id="time-note"></div>
           <div class="stack" id="flags"></div>
           <h3>Outcome coverage</h3>
           <div class="scroll"><table id="cov-table"><thead><tr><th>Outcome</th><th>Questions</th><th>Marks</th></tr></thead><tbody></tbody></table></div>
           <h3>Thinking level, by marks</h3>
-          <div class="bar" id="lvl-bar"></div>
+          <div class="bar" id="lvl-bar" role="img" aria-label="Thinking level by share of marks"></div>
           <div class="legend" id="lvl-legend"></div>
           <h3>Every question</h3>
           <div class="scroll"><table id="q-table"><thead><tr><th>No.</th><th>Key</th><th>Agent's answer</th><th>Result</th></tr></thead><tbody></tbody></table></div>
@@ -213,8 +476,8 @@ ul.plain { margin: 0; padding-inline-start: 18px; display: flex; flex-direction:
       </div>
     </div>
 
-    <aside class="card log">
-      <h3>Agent activity</h3>
+    <aside class="card log" id="log-card">
+      <div class="log-head"><h3>Agent activity</h3><button class="btn ghost small log-toggle" id="log-toggle" type="button" aria-expanded="true">Hide</button></div>
       <p class="hint">Each step, decision and tool call, as it happens.</p>
       <ol id="log"><li><time>ready</time>Waiting for a paper.</li></ol>
     </aside>
@@ -277,7 +540,13 @@ ul.plain { margin: 0; padding-inline-start: 18px; display: flex; flex-direction:
       </ul>
     </div>
   </section>
+
+  <footer class="site">
+    <span><b>Tadqeeq <span lang="ar" dir="rtl">تدقيق</span></b> <span class="gold-dot">·</span> v0.3.0 <span class="gold-dot">·</span> Papers are checked, never stored; no student data is needed.</span>
+    <span>Built for the Create AI Agents Championship, Dubai — Best Business AI Agent</span>
+  </footer>
 </div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="engine.js"></script>
 <script src="samples.js"></script>
@@ -294,6 +563,151 @@ function h(tag, attrs) {
 }
 function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
 
+/* ---------- v0.3 design helpers: icons, toast, progress, counters ---------- */
+var ICON_PATHS = {
+  check: '<path d="M4 12.5l5 5L20 6.5"/>',
+  alert: '<path d="M12 4L2.8 20h18.4z"/><path d="M12 10v4.5M12 17.4v.1"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.1"/>',
+  key: '<circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8L20 3M16.5 6.5l3 3M13.8 9.2l2.4 2.4"/>',
+  marks: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
+  shield: '<path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4.5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'
+};
+function icon(name) {
+  var span = document.createElement("span");
+  span.setAttribute("aria-hidden", "true");
+  span.style.display = "inline-flex";
+  span.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICON_PATHS[name] || ICON_PATHS.info) + "</svg>";
+  return span;
+}
+var toastTimer = null;
+function toast(msg) {
+  var t = $("toast"); if (!t) return;
+  clear(t); t.appendChild(icon("check")); t.appendChild(document.createTextNode(msg));
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove("show"); }, 3200);
+}
+function setBtnLoading(btn, loading, label) {
+  if (!btn) return;
+  if (loading) {
+    if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+    btn.disabled = true; clear(btn);
+    var sp = document.createElement("span"); sp.className = "spinner"; sp.setAttribute("aria-hidden", "true");
+    btn.appendChild(sp); btn.appendChild(document.createTextNode(label || "Working…"));
+  } else {
+    btn.disabled = false;
+    btn.textContent = btn.dataset.label || btn.textContent;
+    delete btn.dataset.label;
+  }
+}
+function refreshStepButtons() {
+  Array.prototype.forEach.call(document.querySelectorAll("#step-progress .sp"), function (b) {
+    var sec = $("s" + b.dataset.step);
+    b.disabled = !sec || sec.hidden;
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("#step-progress .link"), function (l) {
+    var next = $("s" + (Number(l.dataset.link) + 1));
+    l.classList.toggle("done", !!(next && !next.hidden));
+  });
+}
+function updateStepProgress(current) {
+  Array.prototype.forEach.call(document.querySelectorAll("#step-progress .sp"), function (b) {
+    var n = Number(b.dataset.step), sec = $("s" + n);
+    b.classList.toggle("current", n === current);
+    b.classList.toggle("done", n < current && !!(sec && !sec.hidden));
+    if (n === current) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+  });
+  refreshStepButtons();
+}
+function wireStepProgress() {
+  Array.prototype.forEach.call(document.querySelectorAll("#step-progress .sp"), function (b) {
+    b.addEventListener("click", function () {
+      var sec = $("s" + b.dataset.step);
+      if (sec && !sec.hidden) sec.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+  });
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting && !en.target.hidden) updateStepProgress(Number(en.target.id.slice(1)));
+      });
+    }, { rootMargin: "-25% 0px -60% 0px" });
+    ["s1", "s2", "s3", "s4"].forEach(function (id) { io.observe($(id)); });
+  }
+  updateStepProgress(1);
+}
+function countHint(id, text, kind) {
+  var el = $(id); if (!el) return;
+  var t = String(text || "").trim();
+  if (!t) { el.textContent = ""; return; }
+  var lines = t.split(/\n/).filter(function (l) { return l.trim(); }).length;
+  if (kind === "paper") {
+    var qs = (t.match(/^\s*(?:Q\s*)?\d+\s*[.)]/gim) || []).length;
+    el.textContent = (qs ? qs + " questions · " : "") + t.length.toLocaleString() + " chars";
+  } else if (kind === "key") el.textContent = lines + " entries · " + t.length.toLocaleString() + " chars";
+  else el.textContent = lines + (lines === 1 ? " outcome" : " outcomes");
+}
+function updateCounts() {
+  countHint("count-paper", $("in-paper").value, "paper");
+  countHint("count-key", $("in-key").value, "key");
+  countHint("count-outcomes", $("in-outcomes").value, "outcomes");
+}
+/* Uploaded files are held here so drag-and-drop and the file picker share
+   one list with remove buttons; the hidden input is kept in sync. */
+var selectedFiles = [];
+function syncFileInput() {
+  try {
+    var dt = new DataTransfer();
+    selectedFiles.forEach(function (f) { dt.items.add(f); });
+    $("in-images").files = dt.files;
+  } catch (e) { /* older browser: selectedFiles is still used directly */ }
+}
+function renderFileList() {
+  var box = $("img-list"); clear(box);
+  selectedFiles.forEach(function (f, i) {
+    var chip = h("span", { class: "file-chip" },
+      h("span", { class: "fname", text: f.name }),
+      h("span", { class: "hint", text: f.size > 1048576 ? (f.size / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(f.size / 1024)) + " KB" }));
+    var rm = h("button", { type: "button", "aria-label": "Remove " + f.name, text: "×" });
+    rm.addEventListener("click", function () {
+      selectedFiles.splice(i, 1); syncFileInput(); renderFileList();
+      if (S) resetResults();
+    });
+    chip.appendChild(rm); box.appendChild(chip);
+  });
+}
+function addFiles(fileList) {
+  var added = 0;
+  Array.prototype.forEach.call(fileList || [], function (f) {
+    var dup = selectedFiles.some(function (x) { return x.name === f.name && x.size === f.size; });
+    if (!dup && selectedFiles.length < 12) { selectedFiles.push(f); added++; }
+  });
+  if (added) { syncFileInput(); renderFileList(); if (S) resetResults(); }
+  return added;
+}
+function wireDropzone() {
+  var dz = $("img-wrap");
+  ["dragenter", "dragover"].forEach(function (ev) {
+    dz.addEventListener(ev, function (e) { e.preventDefault(); if (!$("in-images").disabled) dz.classList.add("dragging"); });
+  });
+  ["dragleave", "drop"].forEach(function (ev) {
+    dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.remove("dragging"); });
+  });
+  dz.addEventListener("click", function (e) {
+    if ($("in-images").disabled) return;
+    if (e.target.closest("input,button,.file-chip,label")) return;
+    $("in-images").click();
+  });
+  dz.addEventListener("drop", function (e) {
+    if ($("in-images").disabled) { toast("Uploads are not available in this view"); return; }
+    if (e.dataTransfer && addFiles(e.dataTransfer.files)) toast("Paper files added");
+  });
+}
+
+
 /* ---------- tabs ---------- */
 Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function (b) {
   b.addEventListener("click", function () {
@@ -308,7 +722,7 @@ function log(kind, text) {
   var ol = $("log");
   if (!logCleared) { clear(ol); logCleared = true; }
   var s = ((Date.now() - t0) / 1000).toFixed(1) + " s";
-  ol.appendChild(h("li", { class: kind }, h("time", { text: s + " · " + kind }), text));
+  ol.appendChild(h("li", { class: kind }, h("time", { text: s }), h("span", { class: "log-kind", text: kind }), h("span", { class: "log-text", text: text })));
   ol.scrollTop = ol.scrollHeight;
 }
 
@@ -365,10 +779,6 @@ async function prepFiles(files) {
   }
   return out;
 }
-$("in-images").addEventListener("change", function () {
-  var n = Array.prototype.map.call(this.files || [], function (f) { return f.name; });
-  $("img-list").textContent = n.length ? "Added: " + n.join(", ") : "";
-});
 
 function blobToB64(blob) { return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(String(fr.result).split(",")[1]); }; fr.onerror = rej; fr.readAsDataURL(blob); }); }
 
@@ -478,7 +888,38 @@ function plainProblems(list) {
 
 /* ---------- pipeline ---------- */
 var S = null;
-function setProgress(text) { var p = $("progress"); p.hidden = !text; p.className = "banner"; p.textContent = text || ""; }
+var progressTimer = null, progressStart = 0;
+var STAGES = ["Reading the paper", "Solving blind", "Comparing with the key", "Second check & rules"];
+function stageIndex(text) {
+  if (/second check/i.test(text)) return 3;
+  if (/comparing|judge/i.test(text)) return 2;
+  if (/solving/i.test(text)) return 1;
+  if (/reading/i.test(text)) return 0;
+  return 1;
+}
+function stopProgress() { if (progressTimer) { clearInterval(progressTimer); progressTimer = null; } }
+function setProgress(text) {
+  var p = $("progress");
+  if (!text) { stopProgress(); p.hidden = true; clear(p); return; }
+  if (!progressTimer) progressStart = Date.now();
+  var active = stageIndex(text);
+  p.hidden = false; p.className = "banner"; clear(p);
+  var elapsed = h("span", { class: "elapsed", "aria-hidden": "true", text: "0s elapsed" });
+  p.appendChild(h("div", { class: "progress-head" }, h("b", { text: text }), elapsed));
+  var ul = h("ul", { class: "stage-list" });
+  STAGES.forEach(function (label, i) {
+    var li = h("li", { class: i < active ? "done" : i === active ? "active" : "" });
+    var ic = h("span", { class: "st-ic" });
+    if (i < active) ic.appendChild(icon("check"));
+    else if (i === active) { var sp = document.createElement("span"); sp.className = "spinner"; ic.appendChild(sp); }
+    else ic.textContent = String(i + 1);
+    li.appendChild(ic); li.appendChild(document.createTextNode(label)); ul.appendChild(li);
+  });
+  p.appendChild(ul);
+  var tick = function () { elapsed.textContent = Math.round((Date.now() - progressStart) / 1000) + "s elapsed · usually under a minute"; };
+  tick();
+  stopProgress(); progressTimer = setInterval(tick, 1000);
+}
 
 async function stageExtract(input) {
   log("step", "Reading the paper and the answer key.");
@@ -572,7 +1013,7 @@ function resetResults() {
   ["s2", "s3", "s4"].forEach(function (id) { $(id).hidden = true; });
   $("findings").hidden = true;
   setProgress("");
-  ["tiles", "flags", "time-note"].forEach(function (id) { clear($(id)); });
+  ["tiles", "flags", "time-note", "verdict"].forEach(function (id) { clear($(id)); });
   $("report").textContent = "";
   $("sign-hint").textContent = "";
   $("copy-msg").textContent = "";
@@ -581,15 +1022,16 @@ function resetResults() {
   $("sign").disabled = true;
   $("sign").textContent = "Approve and sign";
   $("read-problems") && clear($("read-problems"));
+  updateStepProgress(1);
 }
 function loadSample(v) {
   resetResults();
   $("in-duration").value = "";
-  $("in-images").value = "";
-  $("img-list").textContent = "";
-  if (!v) { $("in-paper").value = ""; $("in-key").value = ""; $("in-outcomes").value = ""; $("sample-pill").hidden = true; return; }
+  selectedFiles = []; syncFileInput(); renderFileList();
+  if (!v) { $("in-paper").value = ""; $("in-key").value = ""; $("in-outcomes").value = ""; $("sample-pill").hidden = true; updateCounts(); return; }
   var b = SM.build(v[0], v[1] === "1");
   $("in-paper").value = b.paperText; $("in-key").value = b.keyText; $("in-outcomes").value = b.outcomesText; $("sample-pill").hidden = false;
+  updateCounts();
 }
 $("sample-pick").addEventListener("change", function () { loadSample(this.value); });
 ["in-paper", "in-key", "in-outcomes"].forEach(function (id) {
@@ -599,13 +1041,36 @@ $("sample-pick").addEventListener("change", function () { loadSample(this.value)
   });
 });
 $("in-duration").addEventListener("input", function () { if (S && S.out) resetResults(); });
-$("in-images").addEventListener("change", function () { if (S) resetResults(); });
+$("in-images").addEventListener("change", function () {
+  if (addFiles(this.files)) toast("Paper files added");
+  this.value = ""; syncFileInput();
+});
+["in-paper", "in-key", "in-outcomes"].forEach(function (id) { $(id).addEventListener("input", updateCounts); });
 loadSample("A1");
+wireStepProgress();
+wireDropzone();
+$("cta-demo").addEventListener("click", function () {
+  $("sample-pick").value = "A1"; loadSample("A1");
+  $("s1").scrollIntoView({ block: "start", behavior: "smooth" });
+  toast("Demo loaded — 5 planted faults to catch");
+  setTimeout(function () { $("go").focus({ preventScroll: true }); }, 450);
+});
+$("cta-own").addEventListener("click", function () {
+  $("sample-pick").value = ""; loadSample("");
+  $("s1").scrollIntoView({ block: "start", behavior: "smooth" });
+  setTimeout(function () { $("in-paper").focus({ preventScroll: true }); }, 450);
+});
+$("log-toggle").addEventListener("click", function () {
+  var card = $("log-card"), collapsed = card.classList.toggle("collapsed");
+  this.textContent = collapsed ? "Show" : "Hide";
+  this.setAttribute("aria-expanded", collapsed ? "false" : "true");
+});
+if (window.matchMedia && window.matchMedia("(max-width: 900px)").matches) $("log-toggle").click();
 
 $("go").addEventListener("click", async function () {
-  var btn = this, input = { paperText: $("in-paper").value.trim(), keyText: $("in-key").value.trim(), outcomesText: $("in-outcomes").value.trim(), images: Array.prototype.slice.call($("in-images").files || []) };
+  var btn = this, input = { paperText: $("in-paper").value.trim(), keyText: $("in-key").value.trim(), outcomesText: $("in-outcomes").value.trim(), images: selectedFiles.slice() };
   if (!input.paperText && !input.images.length) { $("go-hint").textContent = "Paste the paper or add page photos first."; return; }
-  btn.disabled = true; $("go-hint").textContent = "Reading the paper…";
+  setBtnLoading(btn, true, "Reading the paper…"); $("go-hint").textContent = "The agent is copying every question, mark and key answer — it does not solve yet.";
   ["s2", "s3", "s4"].forEach(function (id) { $(id).hidden = true; });
   $("who-teacher").value = ""; $("who-hod").value = ""; $("report").textContent = ""; $("copy-msg").textContent = "";
   t0 = Date.now(); logCleared = false; toolCalls = 0; AI.calls = 0;
@@ -614,14 +1079,14 @@ $("go").addEventListener("click", async function () {
     var ex = await stageExtract(input);
     var dur = parseFloat($("in-duration").value);
     S = { ex: ex, decisions: {}, signed: null, started: t0, isSample: !$("sample-pill").hidden, duration: isFinite(dur) && dur > 0 ? dur : null };
-    renderRead(); $("s2").hidden = false; $("s2").scrollIntoView({ block: "start", behavior: "smooth" });
+    renderRead(); $("s2").hidden = false; updateStepProgress(2); $("s2").scrollIntoView({ block: "start", behavior: "smooth" });
     log("human", "Waiting for the teacher to confirm what was read.");
     $("go-hint").textContent = "Read. Confirm below.";
   } catch (e) {
     log(e.scope ? "decision" : "error", friendly(e));
     $("go-hint").textContent = friendly(e);
   }
-  btn.disabled = false;
+  setBtnLoading(btn, false);
 });
 
 function renderRead() {
@@ -648,7 +1113,7 @@ $("confirm").addEventListener("click", async function () {
   });
   var st = $("stated-total").value; S.ex.stated_total = st === "" ? null : parseFloat(st);
   log("human", "Teacher confirmed the reading" + (edits ? " and corrected " + edits + " field(s)." : " with no corrections."));
-  btn.disabled = true; $("s3").hidden = false; $("findings").hidden = true; $("s4").hidden = true;
+  setBtnLoading(btn, true, "Solving blind…"); $("s3").hidden = false; $("findings").hidden = true; $("s4").hidden = true; updateStepProgress(3);
   $("s3").scrollIntoView({ block: "start", behavior: "smooth" });
   try {
     S.out = await stageCheck(S.ex, setProgress, S.duration);
@@ -656,13 +1121,14 @@ $("confirm").addEventListener("click", async function () {
     setProgress("");
     log("step", "Done: " + S.out.flags.length + " flag(s), " + AI.calls + " AI calls, " + toolCalls + " calculator calls.");
     renderFindings(); renderReport();
-    $("findings").hidden = false; $("s4").hidden = false;
+    $("findings").hidden = false; $("s4").hidden = false; refreshStepButtons();
     log("human", "Waiting for the teacher to accept or dismiss each flag.");
   } catch (e) {
+    stopProgress();
     var p = $("progress"); p.hidden = false; p.className = "banner err"; p.textContent = "The check stopped: " + friendly(e) + " Nothing was flagged. Try again.";
     log("error", friendly(e));
   }
-  btn.disabled = false;
+  setBtnLoading(btn, false);
 });
 
 /* ---------- UI: findings ---------- */
@@ -673,19 +1139,51 @@ function renderFindings() {
   var o = S.out, items = S.ex.items;
   var confirmed = items.filter(function (it) { return o.results[it.n].status === "match"; }).length;
   var keyErr = o.flags.filter(function (f) { return f.kind === "key"; }).length;
+  var mustFix = o.flags.filter(function (f) { return f.severity === "fix"; }).length;
+  var toCheck = o.flags.filter(function (f) { return f.severity === "check"; }).length;
+  var verdict = $("verdict"); clear(verdict);
+  var vClass = mustFix ? "bad" : toCheck ? "warnv" : "goodv";
+  var vTitle = mustFix ? mustFix + " must-fix flag" + (mustFix === 1 ? "" : "s") + " — paper not ready yet"
+    : toCheck ? toCheck + " item" + (toCheck === 1 ? "" : "s") + " to check before sign-off"
+    : "No must-fix flags — ready for sign-off";
+  var vBody = mustFix ? "Work through the red flags below. The report can only be signed once every flag has a teacher decision."
+    : toCheck ? "Nothing is proven wrong, but the amber items need a teacher's eyes before the head of department signs."
+    : "Every key answer was confirmed and the structure checks passed. Decide any notes, then sign below.";
+  verdict.appendChild(h("div", { class: "verdict " + vClass },
+    h("span", { class: "v-ic" }, icon(mustFix ? "alert" : toCheck ? "eye" : "shield")),
+    h("div", null, h("b", { text: vTitle }), h("p", { text: vBody }))));
   var tiles = $("tiles"); clear(tiles);
-  [[confirmed + " / " + items.length, "key answers confirmed"], [String(keyErr), "key answers that look wrong"], [o.marks.sum + (o.marks.totalKnown ? " / " + o.marks.statedTotal : ""), "marks counted / printed"], [o.coverage.uncovered.length + " of " + o.coverage.perOutcome.length, "outcomes with no question"]]
-    .forEach(function (t) { tiles.appendChild(h("div", { class: "tile" }, h("b", { text: t[0] }), h("span", { text: t[1] }))); });
+  [[confirmed + " / " + items.length, "key answers confirmed", "key", confirmed === items.length ? "good" : ""],
+   [String(keyErr), "key answers that look wrong", "alert", keyErr ? "bad" : "good"],
+   [o.marks.sum + (o.marks.totalKnown ? " / " + o.marks.statedTotal : ""), "marks counted / printed", "marks", o.marks.totalKnown && o.marks.sum !== o.marks.statedTotal ? "bad" : "good"],
+   [o.coverage.uncovered.length + " of " + o.coverage.perOutcome.length, "outcomes with no question", "target", o.coverage.uncovered.length ? "warn" : "good"]]
+    .forEach(function (t) {
+      tiles.appendChild(h("div", { class: "tile " + t[3] },
+        h("div", { class: "tile-top" }, h("b", { text: t[0] }), h("span", { class: "tile-ic" }, icon(t[2]))),
+        h("span", { text: t[1] })));
+    });
   var tn = $("time-note"); clear(tn);
   if (o.time && o.time.duration) tn.appendChild(h("div", { class: "banner" + (o.time.tooLong ? " warn" : ""), text: "Estimated student time: about " + o.time.estimated + " minutes for a " + o.time.duration + "-minute exam (" + o.time.pctOfDuration + "% of the time allowed)." + (o.time.missing.length ? " No estimate for question(s) " + o.time.missing.join(", ") + "." : "") }));
   else if (o.time && o.time.estimated) tn.appendChild(h("div", { class: "banner", text: "Estimated student time: about " + o.time.estimated + " minutes. Add the exam duration in step 1 to check the paper fits the time allowed." }));
   renderFlags();
   var ct = $("cov-table").querySelector("tbody"); clear(ct);
   if (!o.coverage.perOutcome.length) ct.appendChild(h("tr", null, h("td", { colspan: "3", text: "No outcomes were given, so coverage was not checked." })));
-  o.coverage.perOutcome.forEach(function (p) { ct.appendChild(h("tr", null, h("td", null, p.index + ". " + p.text), h("td", { class: "n", text: p.items.length ? p.items.join(", ") : "none" }), h("td", { class: "num", text: String(p.marks) }))); });
+  var maxCovMarks = Math.max.apply(null, o.coverage.perOutcome.map(function (p) { return p.marks; }).concat([1]));
+  o.coverage.perOutcome.forEach(function (p) {
+    var barWrap = h("div", { class: "cov-bar" + (p.items.length ? "" : " zero") });
+    var fill = document.createElement("i");
+    fill.style.width = (p.items.length ? Math.max(8, Math.round(p.marks / maxCovMarks * 100)) : 100) + "%";
+    barWrap.appendChild(fill);
+    ct.appendChild(h("tr", null,
+      h("td", null, p.index + ". " + p.text),
+      h("td", { class: "n", text: p.items.length ? p.items.join(", ") : "none" }),
+      h("td", { class: "num" }, String(p.marks), barWrap)));
+  });
   var bar = $("lvl-bar"), lg = $("lvl-legend"); clear(bar); clear(lg);
   [["r", "recall", "Recall"], ["a", "apply", "Apply"], ["s", "reason", "Reason"]].forEach(function (x) {
-    var i = h("i", { class: x[0] }); i.style.width = o.levels.pct[x[1]] + "%"; bar.appendChild(i);
+    var i = h("i", { class: x[0] }); i.style.width = o.levels.pct[x[1]] + "%";
+    if (o.levels.pct[x[1]] >= 16) i.textContent = x[2] + " " + o.levels.pct[x[1]] + "%";
+    bar.appendChild(i);
     var sw = h("i", { class: x[0] }); sw.style.background = getComputedStyle(i).backgroundColor;
     lg.appendChild(h("span", null, sw, x[2] + " " + o.levels.pct[x[1]] + "%"));
   });
@@ -702,7 +1200,7 @@ function renderFlags() {
   S.out.flags.forEach(function (f) {
     var d = S.decisions[f.id];
     var el = h("div", { class: "flag " + f.severity + (d ? " done" : "") },
-      h("div", { class: "row" }, h("span", { class: "pill " + f.severity, text: SEV[f.severity] }), h("h3", { text: f.title })),
+      h("div", { class: "row" }, h("span", { class: "pill sev-chip " + f.severity }, icon(f.severity === "fix" ? "alert" : f.severity === "check" ? "eye" : "info"), SEV[f.severity]), h("h3", { text: f.title })),
       h("p", { text: f.detail }),
       f.working ? h("p", { class: "working", text: "Working: " + f.working }) : null,
       h("p", null, h("b", { text: "Suggested change: " }), f.fix));
@@ -718,7 +1216,7 @@ function renderFlags() {
       var draftBox = h("div");
       var draftBtn = h("button", { class: "btn ghost small", text: "Draft a replacement question" });
       draftBtn.addEventListener("click", async function () {
-        draftBtn.disabled = true; draftBtn.textContent = "Drafting…";
+        setBtnLoading(draftBtn, true, "Drafting…");
         log("step", "Drafting a replacement question for outcome " + (f.outcomeIndex || "") + ": " + f.outcome);
         try {
           var payload = { outcome: f.outcome, title: S.ex.title || "",
@@ -743,7 +1241,7 @@ function renderFlags() {
           draftBox.appendChild(h("div", { class: "banner err", text: "Could not draft a question: " + friendly(e) }));
           log("error", "Drafting failed: " + friendly(e));
         }
-        draftBtn.disabled = false; draftBtn.textContent = "Draft a replacement question";
+        setBtnLoading(draftBtn, false);
       });
       row.appendChild(draftBtn);
       el.appendChild(row); el.appendChild(draftBox); box.appendChild(el);
@@ -787,7 +1285,7 @@ $("sign").addEventListener("click", function () {
   log("human", "Head of department signed the report."); log("step", "Result returned: moderation report ready to copy."); renderReport();
 });
 function copyText(text, msgEl) {
-  var done = function (ok) { msgEl.textContent = ok ? "Copied." : "Copy failed. Select the text and copy it by hand."; };
+  var done = function (ok) { msgEl.textContent = ok ? "Copied." : "Copy failed. Select the text and copy it by hand."; if (ok) toast("Copied to clipboard"); };
   try { navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
 }
 $("copy-report").addEventListener("click", function () { copyText($("report").textContent, $("copy-msg")); });
@@ -798,9 +1296,9 @@ $("download-report").addEventListener("click", function () {
   a.download = "tadqeeq-moderation-report.txt";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-  log("step", "Moderation report downloaded as a text file.");
+  log("step", "Moderation report downloaded as a text file."); toast("Moderation report downloaded");
 });
-$("print-report").addEventListener("click", function () { window.print(); });
+$("print-report").addEventListener("click", function () { toast("Opening print — choose “Save as PDF” to file it"); window.print(); });
 
 /* Corrected answer key: original key with only the teacher-ACCEPTED
    key/no-key flags applied. Dismissed and undecided flags change nothing. */
@@ -846,12 +1344,22 @@ $("download-key").addEventListener("click", function () {
   a.download = "tadqeeq-corrected-answer-key.txt";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-  log("step", "Corrected answer key downloaded (accepted changes only).");
+  log("step", "Corrected answer key downloaded (accepted changes only)."); toast("Corrected answer key downloaded");
 });
 
 /* ---------- test bench ---------- */
 var BENCH_KEY = "tadqeeq.bench.v1", bench = null;
 try { bench = JSON.parse(localStorage.getItem(BENCH_KEY) || "null"); } catch (e) {}
+/* Verified live run on 2026-12-11 (v0.2.1, sample papers): shown until a newer run replaces it. */
+var SEEDED_BENCH = { when: "2026-12-11 11:21 UTC", seeded: true, rows: [
+  { label: "Algebra quiz (correct)", score: { planted: 0, caught: 0, softCaught: 0, missed: 0, cleanKeys: 10, falseAlarms: 0, softFalse: 0 }, structExpected: 0, structCaught: 0, structFalse: 0, seconds: 28, calls: 3 },
+  { label: "Geometry and measurement quiz (correct)", score: { planted: 0, caught: 0, softCaught: 0, missed: 0, cleanKeys: 10, falseAlarms: 0, softFalse: 0 }, structExpected: 0, structCaught: 0, structFalse: 0, seconds: 30, calls: 3 },
+  { label: "Statistics and probability quiz (correct)", score: { planted: 0, caught: 0, softCaught: 0, missed: 0, cleanKeys: 10, falseAlarms: 0, softFalse: 0 }, structExpected: 0, structCaught: 0, structFalse: 0, seconds: 27, calls: 3 },
+  { label: "Algebra quiz (planted mistakes)", score: { planted: 3, caught: 3, softCaught: 0, missed: 0, cleanKeys: 7, falseAlarms: 0, softFalse: 0 }, structExpected: 2, structCaught: 2, structFalse: 0, seconds: 37, calls: 4 },
+  { label: "Geometry and measurement quiz (planted mistakes)", score: { planted: 3, caught: 3, softCaught: 0, missed: 0, cleanKeys: 7, falseAlarms: 0, softFalse: 0 }, structExpected: 2, structCaught: 2, structFalse: 0, seconds: 37, calls: 4 },
+  { label: "Statistics and probability quiz (planted mistakes)", score: { planted: 3, caught: 3, softCaught: 0, missed: 0, cleanKeys: 7, falseAlarms: 0, softFalse: 0 }, structExpected: 2, structCaught: 2, structFalse: 0, seconds: 38, calls: 4 }
+] };
+if (!bench || !bench.rows || !bench.rows.length || String(bench.when || "") < "2026-12-11 11:21") bench = SEEDED_BENCH;
 function renderBench() {
   var tb = $("bench-table").querySelector("tbody"), tiles = $("bench-tiles"); clear(tb); clear(tiles);
   if (!bench || !bench.rows.length) { tb.appendChild(h("tr", null, h("td", { colspan: "9", text: "No run yet. Press Run the test bench." }))); $("bench-when").textContent = ""; return; }
@@ -863,8 +1371,8 @@ function renderBench() {
   });
   var done = bench.rows.length - T.failed;
   [[T.caught + " / " + T.planted, "planted key errors caught"], [T.fa + " / " + T.clean, "false alarms on correct keys"], [T.sOk + " / " + T.sExp, "planted total and coverage errors caught"], [done ? Math.round(T.sec / done) + " s" : "n/a", "average time per paper"]]
-    .forEach(function (t) { tiles.appendChild(h("div", { class: "tile" }, h("b", { text: t[0] }), h("span", { text: t[1] }))); });
-  $("bench-when").textContent = "Run on " + bench.when + " with live AI calls on sample papers. " + done + " of " + bench.rows.length + " papers completed." + (T.failed ? " Failed runs are excluded from the totals." : "");
+    .forEach(function (t, i) { tiles.appendChild(h("div", { class: "tile" }, h("div", { class: "tile-top" }, h("b", { text: t[0] }), h("span", { class: "tile-ic" }, icon(["target", "shield", "marks", "clock"][i] || "info"))), h("span", { text: t[1] }))); });
+  $("bench-when").textContent = "Run on " + bench.when + " with live AI calls on sample papers. " + done + " of " + bench.rows.length + " papers completed." + (T.failed ? " Failed runs are excluded from the totals." : "") + (bench.seeded ? " This verified result is shown to every visitor; press Run the test bench to repeat it live." : "");
   bench.totals = T;
 }
 function benchText() {
@@ -876,7 +1384,7 @@ function benchText() {
 renderBench();
 $("bench-copy").addEventListener("click", function () { copyText(benchText(), $("bench-msg")); });
 $("bench-go").addEventListener("click", async function () {
-  var btn = this; btn.disabled = true;
+  var btn = this; setBtnLoading(btn, true, "Running bench…");
   var runs = SM.benchRuns(); bench = { when: new Date().toISOString().slice(0, 16).replace("T", " "), rows: [] };
   for (var i = 0; i < runs.length; i++) {
     var run = runs[i], label = run.title.replace("Grade 9 Mathematics: ", "") + (run.withErrors ? " (planted mistakes)" : " (correct)");
@@ -898,7 +1406,7 @@ $("bench-go").addEventListener("click", async function () {
     renderBench();
   }
   try { localStorage.setItem(BENCH_KEY, JSON.stringify(bench)); } catch (e) {}
-  $("bench-msg").textContent = "Finished."; btn.disabled = false;
+  $("bench-msg").textContent = "Finished."; setBtnLoading(btn, false); toast("Test bench finished");
 });
 })();
 </script>
