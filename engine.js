@@ -6,10 +6,17 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
+  /* Arabic-Indic (٠١٢٣٤٥٦٧٨٩) and Eastern Arabic (۰۱۲۳۴۵۶۷۸۹) digits to Latin. */
+  function latinDigits(s) {
+    return String(s)
+      .replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06f0-\u06f9]/g, function (c) { return String(c.charCodeAt(0) - 0x06f0); });
+  }
+
   function num(v) {
     if (v === null || v === undefined || v === "") return null;
     if (typeof v === "number") return isFinite(v) ? v : null;
-    var n = parseFloat(String(v).replace(/[, ]/g, ""));
+    var n = parseFloat(latinDigits(v).replace(/\u066b/g, ".").replace(/[, \u066c]/g, ""));
     return isFinite(n) ? n : null;
   }
 
@@ -18,6 +25,7 @@
   function parseSingleNumber(s) {
     if (s === null || s === undefined) return null;
     var t = String(s).trim().replace(/[−–]/g, "-").replace(/ /g, " ");
+    t = latinDigits(t).replace(/\u066a/g, "%").replace(/\u066b/g, ".").replace(/\u066c/g, ","); // Arabic percent, decimal, thousands
     t = t.replace(/^[a-zA-Z]\s*=\s*/, "");            // "x = 8"
     t = t.replace(/^(aed|dhs?|usd|\$)\s*/i, "");       // leading currency
     t = t.replace(/(\d),(?=\d{3}\b)/g, "$1");          // 500,000
@@ -31,10 +39,16 @@
     return null;
   }
 
+  /* Multiple-choice option letter, Latin or Arabic. Arabic papers label
+     options أ ب ج د هـ و ز ح for A B C D E F G H; a key copied exactly from
+     an Arabic paper (e.g. "ج") must compare equal to the solver's "C". */
+  var ARABIC_OPTION_LETTERS = { "أ": "A", "ا": "A", "إ": "A", "آ": "A", "ب": "B", "ج": "C", "د": "D", "ه": "E", "و": "F", "ز": "G", "ح": "H" };
   function letter(s) {
     if (s === null || s === undefined) return null;
-    var m = /^\s*\(?([A-Ha-h])\)?[\s.):]*$/.exec(String(s)) || /^\s*\(?([A-Ha-h])[).:\s]/.exec(String(s));
-    return m ? m[1].toUpperCase() : null;
+    var t = String(s).replace(/[\u064b-\u0652\u0640]/g, ""); // strip diacritics and tatweel (هـ -> ه)
+    var m = /^\s*\(?([A-Ha-hأإآابجدهوزح])\)?[\s.):،\-]*$/.exec(t) || /^\s*\(?([A-Ha-hأإآابجدهوزح])[).:\s،\-]/.exec(t);
+    if (!m) return null;
+    return ARABIC_OPTION_LETTERS[m[1]] || m[1].toUpperCase();
   }
 
   /* Quick comparison done in code. Returns "same", "different" or "ask" (needs the AI judge).
@@ -159,8 +173,11 @@
       else if (r.status === "no_key") add({ kind: "nokey", severity: "fix", item: it.n, title: "Question " + it.n + ": no answer in the key", detail: "The answer key has no entry for this question.", working: "", fix: "Add an answer for question " + it.n + (s.answer ? ". The agent's solution: " + s.answer : "") });
       else if (r.status === "unresolved") add({ kind: "dispute", severity: "check", item: it.n, title: "Question " + it.n + ": the agent could not confirm the key", detail: "Key says: " + it.key + ". The agent's solution: " + r.agentAnswer + ". A second check did not settle it." + (r.reason ? " " + r.reason : ""), working: r.working || "", fix: "Solve question " + it.n + " by hand and confirm the key." });
       else if (r.status === "unverified") add({ kind: "unverified", severity: "check", item: it.n, title: "Question " + it.n + ": not checked", detail: r.reason || "The agent could not solve this question reliably.", working: "", fix: "Check the key for question " + it.n + " by hand." });
-      if (s.ambiguity) add({ kind: "wording", severity: "check", item: it.n, title: "Question " + it.n + ": wording may confuse students", detail: s.ambiguity, working: "", fix: "Reword question " + it.n + "." });
-      if (s.other_correct_options && s.other_correct_options.length) add({ kind: "options", severity: "fix", item: it.n, title: "Question " + it.n + ": more than one option may be correct", detail: "The agent also accepts option(s): " + s.other_correct_options.join(", ") + ".", working: s.working || "", fix: "Change the options so only one is correct." });
+      var hasOptionsFlag = !!(s.other_correct_options && s.other_correct_options.length);
+      // One defect, one flag: "more than one option is correct" already covers
+      // the wording problem, so do not also raise a separate wording flag.
+      if (s.ambiguity && !hasOptionsFlag) add({ kind: "wording", severity: "check", item: it.n, title: "Question " + it.n + ": wording may confuse students", detail: s.ambiguity, working: "", fix: "Reword question " + it.n + "." });
+      if (hasOptionsFlag) add({ kind: "options", severity: "fix", item: it.n, title: "Question " + it.n + ": more than one option may be correct", detail: "The agent also accepts option(s): " + s.other_correct_options.join(", ") + "." + (s.ambiguity ? " " + s.ambiguity : ""), working: s.working || "", fix: "Change the options so only one is correct." });
     });
 
     var mk = input.marks;
@@ -192,6 +209,14 @@
       detail: "Estimated completion time is about " + tm.estimated + " minutes, but the exam duration is " + tm.duration + " minutes (" + tm.pctOfDuration + "% of the time allowed). Estimates assume a typical student working steadily.",
       working: "", fix: "Shorten the paper, reduce marks on the longest questions, or extend the duration." });
 
+    // Messy input can generate the same flag twice (e.g. a repeated question
+    // number); keep only the first of each kind+item+title.
+    var seenFlags = {};
+    flags = flags.filter(function (f) {
+      var k = f.kind + "|" + (f.item || "") + "|" + f.title;
+      if (seenFlags[k]) return false;
+      seenFlags[k] = true; return true;
+    });
     var order = { fix: 0, check: 1, note: 2 };
     flags.sort(function (a, b) { return order[a.severity] - order[b.severity]; });
     return flags;

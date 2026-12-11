@@ -153,9 +153,10 @@ ul.plain { margin: 0; padding-inline-start: 18px; display: flex; flex-direction:
           <label>Answer key<textarea id="in-key" dir="auto" spellcheck="false"></textarea></label>
           <label>Learning outcomes, one per line<textarea id="in-outcomes" dir="auto" spellcheck="false"></textarea></label>
         </div>
-        <label id="img-wrap" hidden>Or add the paper as a PDF or photos of the pages (the agent reads them)
-          <input type="file" id="in-images" accept="application/pdf,.pdf,image/*" multiple>
+        <label id="img-wrap">Or add the paper as a PDF or photos of the pages (the agent reads them)
+          <input type="file" id="in-images" accept="application/pdf,.pdf,image/*" multiple disabled>
           <span class="hint" id="img-list"></span>
+          <span class="hint" id="img-note">Checking whether uploads are available…</span>
         </label>
         <div class="row">
           <label style="max-width:240px">Exam duration in minutes (optional)<input type="number" id="in-duration" min="1" max="600" step="1" placeholder="e.g. 60"></label>
@@ -205,6 +206,7 @@ ul.plain { margin: 0; padding-inline-start: 18px; display: flex; flex-direction:
           <button class="btn" id="sign" disabled>Approve and sign</button>
           <button class="btn ghost" id="copy-report">Copy report</button>
           <button class="btn ghost" id="download-report">Download report (.txt)</button>
+          <button class="btn ghost" id="download-key">Download corrected answer key</button>
           <button class="btn ghost" id="print-report">Print report</button>
           <span class="hint" id="copy-msg"></span>
         </div>
@@ -245,6 +247,15 @@ ul.plain { margin: 0; padding-inline-start: 18px; display: flex; flex-direction:
         <div class="h"><b>8 TEACHER</b>The teacher accepts or dismisses each flag. For an uncovered outcome, the agent can draft a replacement question for the teacher to approve and edit.</div>
         <div class="h"><b>9 HEAD OF DEPT</b>Signs the moderation report. The agent never edits the paper.</div>
       </div>
+    </div>
+    <div class="card">
+      <h2>For schools</h2>
+      <p class="hint">Tadqeeq is built for the moderation workflow schools already run every term: a teacher writes the paper, a head of department moderates it, and the signed report is filed as evidence. The agent does the blind re-solving and structure checks; teachers keep every decision.</p>
+      <ul class="plain">
+        <li><b>What a school gets:</b> a moderation evidence trail for every paper (flags, teacher decisions, sign-off), outcome-coverage and thinking-level summaries per paper, corrected answer-key export, and department-level reporting as saved history is added.</li>
+        <li><b>Planned pricing (not yet charged — free during the championship pilot):</b> a one-department pilot at about AED 1,500–3,000 per term, then a per-school annual licence of about AED 12,000–25,000 depending on school size, including all departments. Final pricing will be set with pilot schools; no school is being charged today.</li>
+        <li><b>Roadmap (planned, not yet built):</b> Word and Google Docs import, LMS integration, school accounts with saved moderation history and role-based sign-off, and department analytics across terms.</li>
+      </ul>
     </div>
     <div class="card">
       <h2>Limits</h2>
@@ -321,8 +332,15 @@ var aiReady = (async function () {
   } catch (e) {}
   if (AI.mode === "pending") AI.mode = "none";
   var b = $("ai-status");
+  // The upload control is always visible; it is only disabled (with the
+  // reason shown) when this view cannot send files to the AI model.
+  $("img-wrap").hidden = false;
+  $("in-images").disabled = !AI.images;
+  $("img-note").textContent = AI.images
+    ? "PDF or page photos are read by the agent. Nothing is stored."
+    : "Uploads are not available in this view, so this is disabled. Paste the paper text instead, or open the hosted link.";
   if (AI.mode === "none") { b.className = "banner warn"; b.textContent = "The AI model is not available in this view, so papers cannot be checked here. Open this page signed in to Claude, or use the hosted test link. The test bench tab still shows the last recorded results."; }
-  else { b.hidden = true; $("img-wrap").hidden = !AI.images; }
+  else { b.hidden = true; }
 })();
 
 // Prepare chosen files: PDFs are sent as they are; photos are shrunk to at most 1800 px and sent as JPEG.
@@ -406,7 +424,9 @@ function pExtract(paper, key, outcomes, hasImages) {
   return GUARD + "You are the reading step of an exam moderation tool. Copy what is on the exam paper and its answer key. Do not solve anything. Do not correct anything, even an obvious mistake: later steps depend on an exact copy.\n\n" +
     (hasImages ? "The paper is attached as a PDF or page photos. Read them together with any text below.\n\n" : "") +
     "EXAM PAPER:\n<<<\n" + (paper || "(none pasted)") + "\n>>>\n\nANSWER KEY:\n<<<\n" + (key || "(none pasted)") + "\n>>>\n\nLEARNING OUTCOMES:\n<<<\n" + (outcomes || "(none)") + "\n>>>\n\n" +
-    'Reply with one JSON object and nothing else:\n{"is_exam_paper": true or false, "title": string or null, "stated_total": number or null (the total printed on the paper, not your own sum), "items": [{"n": "question number as printed", "text": "full question text including all parts", "options": ["option texts in order, without letters"] or null, "marks": number or null, "key": "answer for this question copied exactly from the answer key (the letter for multiple choice)" or null, "has_diagram": true if the question refers to a figure, graph or table that is not in the text}], "outcomes": ["each learning outcome"], "problems": ["anything you could not read"]}\n' +
+    'Reply with one JSON object and nothing else:\n{"is_exam_paper": true or false, "title": string or null, "stated_total": number or null (the total printed on the paper, not your own sum), "items": [{"n": "question number as printed", "text": "full question text including all parts", "options": ["option texts in order, without letters"] or null, "marks": number or null, "key": "answer for this question copied exactly from the answer key (for multiple choice, the option letter exactly as printed, including Arabic letters أ ب ج د هـ و ز ح; do not transliterate)" or null, "has_diagram": true if the question refers to a figure, graph or table that is not in the text}], "outcomes": ["each learning outcome"], "problems": ["anything you could not read, in plain teacher language with no field names, JSON terms or null"]}\n' +
+    "Copy Arabic multiple-choice key letters exactly as printed (أ ب ج د هـ و ز ح correspond to A B C D E F G H); do not transliterate them. " +
+    "Write problems in plain teacher language (for example \"The total marks are not printed on the paper\"); never mention field names, JSON, null, stated_total or other internal terms. " +
     "A multi-part question (a), (b), (c) is one item. If the input is not an exam paper, set is_exam_paper to false and items to [].";
 }
 function pSolve(items, outcomes) {
@@ -415,14 +435,15 @@ function pSolve(items, outcomes) {
     "QUESTIONS:\n" + JSON.stringify(qs, null, 1) + "\n\nLEARNING OUTCOMES (numbered from 1):\n" + (outcomes.length ? outcomes.map(function (o, i) { return (i + 1) + ". " + o; }).join("\n") : "(none given)") + "\n\n" +
     'Reply with one JSON object and nothing else:\n{"solutions": [{"n": "question number", "answer": "your final answer, short; for multi-part questions give every part as (a) ... (b) ...", "mcq_letter": "letter of the correct option" or null, "other_correct_options": ["letters of any other option that is also fully correct"], "working": "the key steps in under 60 words", "confidence": "high" | "medium" | "low", "cannot_solve": null or "why, for example the diagram is needed", "ambiguity": null or "a real defect in the question: missing information, two valid readings, or no correct option", "outcomes": [numbers of every listed outcome this question assesses, best first; follow any outcome or criterion codes printed beside the question or its section; [] if none fits], "level": "recall" | "apply" | "reason", "estimated_minutes": number, realistic minutes for a typical student including reading time}]}\n' +
     "Levels: recall = remember a fact or do one routine step. apply = use a known method that takes several steps. reason = model a situation, explain, justify, or solve an unfamiliar problem.\n" +
+    "For multiple choice, mcq_letter and other_correct_options must always use Latin letters A to H, even on an Arabic paper labelled أ ب ج د هـ و ز ح. " +
     "Set ambiguity only for a real defect that would affect a student's answer. Ordinary wording is not a defect; leave it null.";
 }
 function pJudge(pairs) {
-  return GUARD + "For each question below there are two answers, A and B. Decide whether they are the same answer. Ignore differences of format, notation, order, wording and equivalent forms (1/2 and 0.5, x<-3 and 'x is less than -3'). For a multi-part question every part must agree. Do not decide which is right.\n\n" + JSON.stringify(pairs, null, 1) +
+  return GUARD + "For each question below there are two answers, A and B. Decide whether they are the same answer. Ignore differences of format, notation, order, wording and equivalent forms (1/2 and 0.5, x<-3 and 'x is less than -3'). For a multi-part question every part must agree. If one answer is correct but less complete than the other and does not contradict it (for example it omits a secondary detail, an alternative form, or part of the explanation), that is still the same answer: verdict same. Only verdict different when the answers contradict each other or one asserts something the other shows to be wrong. Do not decide which is right.\n\n" + JSON.stringify(pairs, null, 1) +
     '\n\nReply with one JSON object and nothing else:\n{"verdicts": [{"n": "question number", "verdict": "same" | "different" | "cannot_tell", "differs_on": null or "which part differs"}]}';
 }
 function pAdjudicate(cases) {
-  return GUARD + "Two markers disagree about the questions below. For each one, first solve the question yourself from scratch, step by step, using the calc tool for every calculation. Only then compare your result with answers A and B. Either, both or neither may be correct. Do not assume anything about where A and B came from.\n\n" + JSON.stringify(cases, null, 1) +
+  return GUARD + "Two markers disagree about the questions below. For each one, first solve the question yourself from scratch, step by step, using the calc tool for every calculation. Only then compare your result with answers A and B. Either, both or neither may be correct. If your own answer agrees in substance with one answer and the other is correct but less complete without contradicting it, rule both: being less complete is not being wrong. Only rule for one side alone when the other contradicts the correct answer or asserts something wrong. Do not assume anything about where A and B came from.\n\n" + JSON.stringify(cases, null, 1) +
     '\n\nReply with one JSON object and nothing else:\n{"rulings": [{"n": "question number", "own_answer": "your answer", "working": "key steps in under 60 words", "correct": "A" | "B" | "both" | "neither"}]}';
 }
 
@@ -430,6 +451,29 @@ function pGenerate(payload) {
   return GUARD + "You are drafting ONE replacement exam question for a teacher to review. It must assess the given learning outcome, match the level, style and language of the sample questions from the same paper, and have exactly one correct answer. Use the calc tool for any arithmetic so the key is exact. This is a draft: a teacher must approve and edit it before use.\n\nDATA:\n" +
     JSON.stringify({ outcome_to_assess: payload.outcome, paper_title: payload.title, sample_questions_from_paper: payload.sampleQuestions }) +
     '\n\nReply with one JSON object and nothing else:\n{"question": "question text, in the paper\'s language", "options": ["four options without letters"] or null for a written-answer question, "answer": "the correct answer (letter and value for multiple choice)", "marks": number, "estimated_minutes": number, "rationale": "one sentence: why this assesses the outcome"}';
+}
+
+/* Extraction "problems" must read as plain teacher language. The prompt
+   asks for that; this filter is a belt-and-braces cleanup if internal
+   field names or JSON terms slip through anyway. */
+function plainProblem(text) {
+  return String(text === null || text === undefined ? "" : text)
+    .replace(/stated_total/gi, "the printed total marks")
+    .replace(/is_exam_paper/gi, "whether this is an exam paper")
+    .replace(/has_diagram/gi, "whether a question needs its diagram")
+    .replace(/mcq_letter/gi, "the multiple-choice letter")
+    .replace(/other_correct_options/gi, "other correct options")
+    .replace(/estimated_minutes/gi, "the estimated time")
+    .replace(/\bnull\b/gi, "not shown")
+    .replace(/\bundefined\b/gi, "not shown")
+    .replace(/\bJSON\b/g, "the reply")
+    .replace(/_/g, " ")
+    .replace(/\s+/g, " ").trim();
+}
+function plainProblems(list) {
+  var seen = {}, out = [];
+  (list || []).forEach(function (p) { var t = plainProblem(p); if (t && !seen[t]) { seen[t] = true; out.push(t); } });
+  return out;
 }
 
 /* ---------- pipeline ---------- */
@@ -443,6 +487,7 @@ async function stageExtract(input) {
   if (ex.is_exam_paper === false || !ex.items || !ex.items.length) { var err = new Error("This does not look like an exam paper with questions. Tadqeeq only checks exam papers."); err.scope = true; throw err; }
   ex.items.forEach(function (it) { it.n = String(it.n); });
   ex.outcomes = (ex.outcomes || []).filter(Boolean);
+  ex.problems = plainProblems(ex.problems);
   log("step", "Read " + ex.items.length + " questions and " + ex.outcomes.length + " outcomes.");
   return ex;
 }
@@ -519,13 +564,42 @@ async function stageCheck(ex, onProgress, durationMinutes) {
 }
 
 /* ---------- UI: step 1 ---------- */
+/* Clear every result of a previous run so stale findings, report and
+   signatory names never sit under a new or edited paper. Names typed in
+   step 4 are untouched by this: it only runs when step 1 changes. */
+function resetResults() {
+  S = null;
+  ["s2", "s3", "s4"].forEach(function (id) { $(id).hidden = true; });
+  $("findings").hidden = true;
+  setProgress("");
+  ["tiles", "flags", "time-note"].forEach(function (id) { clear($(id)); });
+  $("report").textContent = "";
+  $("sign-hint").textContent = "";
+  $("copy-msg").textContent = "";
+  $("who-teacher").value = "";
+  $("who-hod").value = "";
+  $("sign").disabled = true;
+  $("sign").textContent = "Approve and sign";
+  $("read-problems") && clear($("read-problems"));
+}
 function loadSample(v) {
+  resetResults();
+  $("in-duration").value = "";
+  $("in-images").value = "";
+  $("img-list").textContent = "";
   if (!v) { $("in-paper").value = ""; $("in-key").value = ""; $("in-outcomes").value = ""; $("sample-pill").hidden = true; return; }
   var b = SM.build(v[0], v[1] === "1");
   $("in-paper").value = b.paperText; $("in-key").value = b.keyText; $("in-outcomes").value = b.outcomesText; $("sample-pill").hidden = false;
 }
 $("sample-pick").addEventListener("change", function () { loadSample(this.value); });
-["in-paper", "in-key", "in-outcomes"].forEach(function (id) { $(id).addEventListener("input", function () { $("sample-pill").hidden = true; }); });
+["in-paper", "in-key", "in-outcomes"].forEach(function (id) {
+  $(id).addEventListener("input", function () {
+    $("sample-pill").hidden = true;
+    if (S) resetResults(); // editing the paper invalidates the previous run
+  });
+});
+$("in-duration").addEventListener("input", function () { if (S && S.out) resetResults(); });
+$("in-images").addEventListener("change", function () { if (S) resetResults(); });
 loadSample("A1");
 
 $("go").addEventListener("click", async function () {
@@ -533,6 +607,7 @@ $("go").addEventListener("click", async function () {
   if (!input.paperText && !input.images.length) { $("go-hint").textContent = "Paste the paper or add page photos first."; return; }
   btn.disabled = true; $("go-hint").textContent = "Reading the paper…";
   ["s2", "s3", "s4"].forEach(function (id) { $(id).hidden = true; });
+  $("who-teacher").value = ""; $("who-hod").value = ""; $("report").textContent = ""; $("copy-msg").textContent = "";
   t0 = Date.now(); logCleared = false; toolCalls = 0; AI.calls = 0;
   log("step", "Trigger: a teacher asked for a check" + (input.images.length ? " (" + input.images.length + " page photo(s))" : "") + ".");
   try {
@@ -559,7 +634,8 @@ function renderRead() {
     tb.appendChild(h("tr", null, h("td", { class: "n", text: it.n }), h("td", null, q, it.has_diagram ? h("span", { class: "pill check", text: "needs a diagram" }) : null), h("td", null, mi), h("td", null, ki)));
   });
   var pr = $("read-problems"); clear(pr);
-  if (S.ex.problems && S.ex.problems.length) pr.appendChild(h("div", { class: "banner warn", text: "Could not read: " + S.ex.problems.join("; ") }));
+  var problems = plainProblems(S.ex.problems);
+  if (problems.length) pr.appendChild(h("div", { class: "banner warn", text: "Please check: " + problems.join("; ") }));
 }
 
 $("confirm").addEventListener("click", async function () {
@@ -725,6 +801,53 @@ $("download-report").addEventListener("click", function () {
   log("step", "Moderation report downloaded as a text file.");
 });
 $("print-report").addEventListener("click", function () { window.print(); });
+
+/* Corrected answer key: original key with only the teacher-ACCEPTED
+   key/no-key flags applied. Dismissed and undecided flags change nothing. */
+function correctedKeyText() {
+  var ex = S.ex, o = S.out, L = [], changes = [], pending = 0;
+  var AR = { A: "أ", B: "ب", C: "ج", D: "د", E: "هـ", F: "و", G: "ز", H: "ح" };
+  L.push("CORRECTED ANSWER KEY");
+  L.push("Prepared with Tadqeeq on " + new Date().toISOString().slice(0, 10) + (S.isSample ? "  [SAMPLE PAPER, written for testing]" : ""));
+  L.push("Paper: " + (ex.title || "Untitled"));
+  L.push("Only changes the teacher accepted in Tadqeeq are applied. Dismissed flags keep the original key.");
+  L.push("");
+  ex.items.forEach(function (it) {
+    var original = it.key === null || it.key === undefined || String(it.key).trim() === "" ? null : String(it.key);
+    var flag = o.flags.filter(function (f) { return (f.kind === "key" || f.kind === "nokey") && String(f.item) === String(it.n); })[0];
+    var answer = original;
+    if (flag && S.decisions[flag.id] === "accepted") {
+      var agent = (o.results[it.n] && o.results[it.n].agentAnswer) || (o.solvedByN[it.n] && o.solvedByN[it.n].answer) || "";
+      agent = String(agent);
+      // Keep Arabic option letters Arabic when the original key used them.
+      if (original && /[\u0600-\u06ff]/.test(original) && E.letter(agent) && AR[E.letter(agent)] && agent.trim().length <= 2) agent = AR[E.letter(agent)];
+      var solved = o.solvedByN[it.n] || {};
+      if (it.options && solved.answer && E.letter(agent) && String(solved.answer).trim() !== agent && !E.letter(solved.answer))
+        agent = agent + " (" + solved.answer + ")";
+      answer = agent;
+      changes.push("Question " + it.n + ": " + (original === null ? "(no key entry)" : original) + " -> " + agent + "  [accepted flag: " + flag.title + "]");
+    } else if (flag && !S.decisions[flag.id]) pending++;
+    L.push(it.n + ". " + (answer === null ? "(no answer in key)" : answer));
+  });
+  L.push("");
+  L.push("CHANGES APPLIED");
+  if (!changes.length) L.push("None. This key is unchanged from the original" + (pending ? " (" + pending + " key flag(s) still awaiting a teacher decision were not applied)." : "."));
+  else changes.forEach(function (c) { L.push("- " + c); });
+  if (changes.length && pending) L.push(pending + " further key flag(s) are still awaiting a teacher decision and were not applied.");
+  L.push("");
+  L.push("A teacher must check this key before the paper is used. Tadqeeq does not edit the paper itself.");
+  return L.join("\n");
+}
+$("download-key").addEventListener("click", function () {
+  if (!S || !S.out) { $("copy-msg").textContent = "Run a check first."; return; }
+  var blob = new Blob([correctedKeyText()], { type: "text/plain;charset=utf-8" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "tadqeeq-corrected-answer-key.txt";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  log("step", "Corrected answer key downloaded (accepted changes only).");
+});
 
 /* ---------- test bench ---------- */
 var BENCH_KEY = "tadqeeq.bench.v1", bench = null;

@@ -103,12 +103,18 @@ Then open the app, load a sample paper *with planted mistakes*, and run a check;
 | `server.js` | Static host + structured, validated AI endpoint with server-side prompts and rate limits |
 | `tests/engine.test.js` | Engine unit tests |
 
+## Changelog
+
+- **v0.2.1 (audit fixes):** Arabic multiple-choice key letters (أ ب ج د هـ و ز ح) and Arabic-Indic numerals now compare correctly instead of "could not confirm"; duplicate flags for one defect are merged; editing or reloading a paper clears stale findings/report/signatories; judge and adjudicator prompts no longer flag a correct-but-less-complete key; extraction notes are plain teacher language; the PDF/photo upload control is always visible (disabled with a reason when unavailable); a "For schools" section states planned pilot pricing; and a corrected answer key (accepted changes only) can be downloaded.
+- **v0.2.0:** secure structured API (no open AI proxy), duplicate-question and exam-timing checks, draft replacement questions for uncovered outcomes, report download/print, Arabic/RTL handling, school-leader framing.
+
 ## Roadmap
 
 - Deeper Arabic support and more subjects (science, English, humanities), including long-answer mark-scheme checks.
 - Diagram/graph question handling via page images end-to-end.
 - Department analytics and term-level blueprint (table of specifications) checks.
-- LMS/SIS and Google Workspace / Microsoft 365 integrations; school accounts and saved moderation history with role-based sign-off.
+- Word/Google Docs import, LMS/SIS and Google Workspace / Microsoft 365 integrations; school accounts and saved moderation history with role-based sign-off.
+- Planned pricing (free during the championship pilot): one-department pilot about AED 1,500–3,000 per term, then a per-school annual licence of about AED 12,000–25,000 depending on school size. No school is being charged today; final pricing will be set with pilot schools.
 - Pilot programme with Dubai schools to publish measured time-saved and errors-caught results.
 
 ## How this maps to the judging criteria
