@@ -419,6 +419,39 @@ t("writing flag flows through buildFlags as check severity", () => {
   eq(f.severity, "check");
 });
 
+// ---- v0.4.2: subject bench fixes ----
+t("english sample: passage gives two clear reasons Maya nearly stayed home", () => {
+  const p = S.get("E"), q1 = p.items[0], q8 = p.items[7];
+  eq([q1.text.includes("ankle still ached"), q1.text.includes("missed the team bus"),
+      q8.key.includes("ankle still hurt"), q8.key.includes("missed the team bus"),
+      q8.key.includes("painted sign")], [true, true, true, true, true]);
+});
+t("english sample: planted Q1/Q3 faults unchanged by passage fix", () =>
+  eq([S.get("E").planted.keys["1"], S.get("E").planted.keys["3"], S.get("E").items[0].key, S.get("E").items[2].key],
+     ["A", "A", "B", "B"]));
+t("guidance: rubric summing to marks is confirmed, not could-not-confirm (en/ar/other)", () => {
+  ["english", "arabic", "other"].forEach(sub => {
+    const g = E.subjectGuidance(sub);
+    ["CONFIRMED as a valid key", "not 'could not confirm'", "sum to the question marks",
+     "only flag it if criteria are missing/thin"].forEach(w => { if (!g.includes(w)) throw new Error(sub + " guidance missing " + w); });
+  });
+});
+t("dedupe: vague writing prompt gets writing flag only, no generic wording flag", () => {
+  const f = E.buildFlags(mk({ subject: "english",
+    items: [{ n: "10", marks: 6, key: "Content 3 + Language 2", text: "Write about a school clean-up day." }],
+    solvedByN: { "10": { outcome: 1, level: "reason", ambiguity: "The writing task is vague about length and audience." } },
+    results: { "10": { status: "match" } } }));
+  eq(f.filter(x => x.item === "10").map(x => x.kind).sort(), ["rubric_sum", "writing_prompt"]);
+});
+t("dedupe: wording flag still raised when no writing flag covers it", () => {
+  const f = E.buildFlags(mk({ subject: "english",
+    items: [{ n: "10", marks: 6, key: "Content 3 + Organisation 1 + Language 2",
+      text: "Write one paragraph of 120-150 words persuading students to join a clean-up day." }],
+    solvedByN: { "10": { outcome: 1, level: "reason", ambiguity: "Two different clean-up days are mentioned." } },
+    results: { "10": { status: "match" } } }));
+  eq(f.filter(x => x.item === "10").map(x => x.kind), ["wording"]);
+});
+
 let pass = 0; const fails = [];
 for (const c of cases) { try { c.fn(); pass++; } catch (e) { fails.push(`${c.name}: ${e.message}`); } }
 console.log(`${pass}/${cases.length} passed`);
